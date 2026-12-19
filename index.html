@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060810">
+  <title>ORBIT ARCADE · 星环电玩 — 5 款 Three.js 小游戏</title>
+  <meta name="description" content="ORBIT ARCADE 星环电玩：五款 Three.js 小游戏，一个浏览器入口。首款 3D 三轨跑酷《星环疾驰 ORBIT RUSH》现已上线，另外四款正在像素施工中。">
+  <meta property="og:title" content="ORBIT ARCADE · 星环电玩">
+  <meta property="og:description" content="五款 Three.js 小游戏，一台装在浏览器里的街机。首款《星环疾驰》现已上线。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://richa-yuan.github.io/orbit-arcade/assets/orbit-rush-cover.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060810'/%3E%3Cellipse cx='32' cy='32' rx='25' ry='10' fill='none' stroke='%2369e7ff' stroke-width='3' transform='rotate(-24 32 32)'/%3E%3Cpath d='M32 13l6.5 12.5L51 32l-12.5 6.5L32 51l-6.5-12.5L13 32l12.5-6.5z' fill='%23d7ff45'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./dist/style.css">
+  <script>
+    if (location.hash === '#/play/orbit-rush') document.documentElement.classList.add('deep-link');
+  </script>
+  <script src="./dist/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#games">跳到游戏阵容</a>
+
+  <!-- ============================== HUB ============================== -->
+  <div id="hub-view" class="hub-view">
+    <div class="hub-noise" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="ORBIT ARCADE 星环电玩 首页">
+        <span class="brand-symbol" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <ellipse cx="24" cy="24" rx="20" ry="8" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-24 24 24)"/>
+            <path d="M24 8.5 29 19l10.5 5L29 29l-5 10.5L19 29 8.5 24 19 19Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-type">
+          <strong>ORBIT ARCADE</strong>
+          <small>星环电玩</small>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#games">游戏阵容 <span>05</span></a>
+        <a href="#about">关于街机</a>
+      </nav>
+
+      <div class="header-right">
+        <span class="status-pill"><i aria-hidden="true"></i> GITHUB PAGES · ONLINE</span>
+        <a class="gh-link" href="https://github.com/richa-yuan/orbit-arcade" target="_blank" rel="noopener" aria-label="在 GitHub 查看 ORBIT ARCADE 源码" title="GitHub 源码">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.8c-2.7.6-3.3-1.2-3.3-1.2-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 0 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.4-1.1.7-1.4-2.2-.2-4.5-1.1-4.5-4.8 0-1.1.4-1.9 1-2.6-.1-.2-.4-1.2.1-2.5 0 0 .8-.3 2.7 1a9.3 9.3 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.5.6.7 1 1.5 1 2.6 0 3.7-2.3 4.6-4.5 4.8.4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z" fill="currentColor"/>
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> VOL. 01 · 五款小游戏，一个入口</p>
+          <h1 id="hero-title"><span class="hero-line">下班后的第一站，</span><br><em>去星星那边。</em></h1>
+          <p class="hero-lede">五款 Three.js 小游戏，一台装在浏览器里的街机。<strong>《星环疾驰》</strong>现已通电，另外四台正在像素施工中。不下载，不登录，点开就玩。</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-hero" id="hero-play" type="button">
+              <span class="btn-play-icon" aria-hidden="true">▶</span>
+              <span>立即开玩 · 星环疾驰</span>
+              <span class="btn-arrow" aria-hidden="true">↗</span>
+            </button>
+            <a class="btn btn-ghost" href="#games"><span>看看全部 5 款</span><span aria-hidden="true">↓</span></a>
+          </div>
+          <dl class="hero-stats" aria-label="街机现状">
+            <div><dt>01</dt><dd>款现已上线<small>LIVE NOW</small></dd></div>
+            <div><dt>04</dt><dd>款像素施工中<small>IN PIXELS</small></dd></div>
+            <div><dt>00</dt><dd>安装与登录<small>JUST PLAY</small></dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-visual" id="hero-visual">
+          <div class="stage-frame">
+            <div class="stage-bar">
+              <span>ORBIT SCULPTURE</span>
+              <span class="stage-live"><i aria-hidden="true"></i> REAL-TIME 3D</span>
+            </div>
+            <div class="stage-canvas-wrap">
+              <canvas id="orbit-canvas" aria-label="可以拖动旋转的 Three.js 星环与发光星核"></canvas>
+              <div class="stage-grid" aria-hidden="true"></div>
+              <span class="stage-corner tl" aria-hidden="true"></span>
+              <span class="stage-corner tr" aria-hidden="true"></span>
+              <span class="stage-corner bl" aria-hidden="true"></span>
+              <span class="stage-corner br" aria-hidden="true"></span>
+              <div class="stage-chip">
+                <span class="stage-chip-num">01</span>
+                <div><small>NOW PLAYING</small><strong>星环疾驰</strong></div>
+              </div>
+              <div class="stage-drag"><span>DRAG</span> 拖动 · 拨动星环</div>
+            </div>
+            <div class="stage-foot">
+              <span>THREE.JS / WEBGL</span>
+              <span>0% 预渲染 · 100% 实时</span>
+            </div>
+          </div>
+          <div class="orbit-sticker" aria-hidden="true">
+            <span>PRESS</span><strong>START</strong><span>✦</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TICKER -->
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+          <span>ORBIT RUSH IS LIVE</span><i>✦</i><span>星环疾驰现已上线</span><i>✦</i><span>3 条轨道</span><i>✦</i><span>1 次跃起</span><i>✦</i><span>无限刷新最高分</span><i>✦</i>
+          <span>ORBIT RUSH IS LIVE</span><i>✦</i><span>星环疾驰现已上线</span><i>✦</i><span>3 条轨道</span><i>✦</i><span>1 次跃起</span><i>✦</i><span>无限刷新最高分</span><i>✦</i>
+        </div>
+      </div>
+
+      <!-- LINEUP -->
+      <section class="lineup" id="games" aria-labelledby="lineup-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> THE LINEUP · 游戏阵容</p>
+            <h2 id="lineup-title">五台街机，<em>逐台通电。</em></h2>
+          </div>
+          <p class="section-note">第一台已经能玩了，其余四台用像素占位符占好机位。每完成一款，就把它接到这里。</p>
+        </div>
+
+        <div class="game-grid">
+          <!-- 01 · LIVE -->
+          <article class="game-card live-card" aria-labelledby="live-title">
+            <img class="live-cover" src="./assets/orbit-rush-cover.webp" alt="《星环疾驰》游戏画面：霓虹飞船行驶在三条发光轨道上，前方有星核与障碍" width="1600" height="1000" loading="eager">
+            <div class="live-shade" aria-hidden="true"></div>
+            <div class="card-top">
+              <span class="chip chip-live"><i aria-hidden="true"></i> 01 / 已上线</span>
+              <span class="chip chip-dark">3D 跑酷 · 三轨</span>
+            </div>
+            <div class="live-content">
+              <p class="live-kicker">FEATURED GAME · 实时 THREE.JS</p>
+              <h3 id="live-title">星环疾驰 <span>ORBIT RUSH</span></h3>
+              <p class="live-desc">三条轨道，一次跃起，一连串星核。护盾只有两层，别让速度替你决定方向。</p>
+              <ul class="live-tags" aria-label="玩法特点">
+                <li>三轨变道</li>
+                <li>跃起躲障</li>
+                <li>连击倍率</li>
+              </ul>
+              <div class="live-actions">
+                <button class="btn btn-primary" id="card-play" type="button">
+                  <span class="btn-play-icon" aria-hidden="true">▶</span>
+                  <span>立即开玩</span>
+                  <span class="btn-arrow" aria-hidden="true">↗</span>
+                </button>
+                <span class="live-footnote">无需安装 · 最高分保存在本机</span>
+              </div>
+            </div>
+            <span class="live-index" aria-hidden="true">01</span>
+          </article>
+
+          <!-- 02 · PLACEHOLDER -->
+          <article class="game-card placeholder-card pinball-card" data-game="pinball" style="--accent:#ff5aa8; --accent-soft:#ffb3d6; --panel:#1d0b21; --panel-2:#2b0e2f;">
+            <div class="card-top">
+              <span class="chip chip-dark">02 / 像素占位</span>
+              <span class="chip chip-outline">ARCADE · 弹球</span>
+            </div>
+            <div class="pixel-stage" aria-hidden="true">
+              <span class="pixel-grid"></span>
+              <span class="pixel-sprite" data-sprite="pinball"></span>
+              <span class="pixel-coord">X:02 Y:24</span>
+              <span class="pixel-cross">+</span>
+            </div>
+            <div class="placeholder-content">
+              <div>
+                <p class="placeholder-kicker">ARCADE CLASSIC · 经典街机</p>
+                <h3>霓虹弹球 <span>NEON PINBALL</span></h3>
+                <p>把银球留在霓虹台面上，把麻烦全部弹回去。</p>
+              </div>
+              <div class="placeholder-foot">
+                <span class="construction"><i></i><i></i><i></i> 像素施工中</span>
+                <span class="view-progress">查看进度 ↗</span>
+              </div>
+            </div>
+            <button class="placeholder-hit" type="button" data-open-soon="pinball" aria-label="查看《霓虹弹球》的像素占位进度"></button>
+          </article>
+
+          <!-- 03 · PLACEHOLDER -->
+          <article class="game-card placeholder-card" data-game="stack" style="--accent:#ffb23e; --accent-soft:#ffd596; --panel:#1e1509; --panel-2:#2a1d0b;">
+            <div class="card-top">
+              <span class="chip chip-dark">03 / 像素占位</span>
+              <span class="chip chip-outline">PUZZLE · 益智</span>
+            </div>
+            <div class="pixel-stage" aria-hidden="true">
+              <span class="pixel-grid"></span>
+              <span class="pixel-sprite" data-sprite="stack"></span>
+              <span class="pixel-coord">X:03 Y:18</span>
+              <span class="pixel-cross">+</span>
+            </div>
+            <div class="placeholder-content">
+              <div>
+                <p class="placeholder-kicker">ONE MORE BLOCK · 再来一块</p>
+                <h3>叠叠高塔 <span>SKY STACK</span></h3>
+                <p>看准节奏，把摇晃的方块一层层码到云上。</p>
+              </div>
+              <div class="placeholder-foot">
+                <span class="construction"><i></i><i></i><i></i> 像素施工中</span>
+                <span class="view-progress">查看进度 ↗</span>
+              </div>
+            </div>
+            <button class="placeholder-hit" type="button" data-open-soon="stack" aria-label="查看《叠叠高塔》的像素占位进度"></button>
+          </article>
+
+          <!-- 04 · PLACEHOLDER -->
+          <article class="game-card placeholder-card" data-game="gate" style="--accent:#5ce1ff; --accent-soft:#a6f0ff; --panel:#071a25; --panel-2:#0b2634;">
+            <div class="card-top">
+              <span class="chip chip-dark">04 / 像素占位</span>
+              <span class="chip chip-outline">REFLEX · 反应</span>
+            </div>
+            <div class="pixel-stage" aria-hidden="true">
+              <span class="pixel-grid"></span>
+              <span class="pixel-sprite" data-sprite="gate"></span>
+              <span class="pixel-coord">X:04 Y:12</span>
+              <span class="pixel-cross">+</span>
+            </div>
+            <div class="placeholder-content">
+              <div>
+                <p class="placeholder-kicker">FASTER THAN LIGHT · 毫秒之间</p>
+                <h3>超维穿门 <span>HYPER GATE</span></h3>
+                <p>在星门合拢之前穿过去，手慢一点就留在另一边。</p>
+              </div>
+              <div class="placeholder-foot">
+                <span class="construction"><i></i><i></i><i></i> 像素施工中</span>
+                <span class="view-progress">查看进度 ↗</span>
+              </div>
+            </div>
+            <button class="placeholder-hit" type="button" data-open-soon="gate" aria-label="查看《超维穿门》的像素占位进度"></button>
+          </article>
+
+          <!-- 05 · PLACEHOLDER -->
+          <article class="game-card placeholder-card" data-game="lander" style="--accent:#a991ff; --accent-soft:#d3c6ff; --panel:#0e0d27; --panel-2:#17143a;">
+            <div class="card-top">
+              <span class="chip chip-dark">05 / 像素占位</span>
+              <span class="chip chip-outline">PHYSICS · 操控</span>
+            </div>
+            <div class="pixel-stage" aria-hidden="true">
+              <span class="pixel-grid"></span>
+              <span class="pixel-sprite" data-sprite="lander"></span>
+              <span class="pixel-coord">X:05 Y:09</span>
+              <span class="pixel-cross">+</span>
+            </div>
+            <div class="placeholder-content">
+              <div>
+                <p class="placeholder-kicker">SOFT TOUCH · 轻一点</p>
+                <h3>月面着陆 <span>LUNA LANDER</span></h3>
+                <p>管好燃料和姿态，在月面上找一个不硌脚的落点。</p>
+              </div>
+              <div class="placeholder-foot">
+                <span class="construction"><i></i><i></i><i></i> 像素施工中</span>
+                <span class="view-progress">查看进度 ↗</span>
+              </div>
+            </div>
+            <button class="placeholder-hit" type="button" data-open-soon="lander" aria-label="查看《月面着陆》的像素占位进度"></button>
+          </article>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="about" id="about" aria-labelledby="about-title">
+        <div class="about-head">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> BEHIND THE MACHINE · 关于街机</p>
+          <h2 id="about-title">没有下载，没有登录，<br><em>只有浏览器和一点星光。</em></h2>
+        </div>
+        <div class="about-grid">
+          <article>
+            <span class="about-num">01</span>
+            <h3>Three.js 实时渲染</h3>
+            <p>大厅的星环雕塑和游戏里的每一条轨道都由 WebGL 实时绘制。星核、粒子与泛光，没有一张现成的贴图。</p>
+          </article>
+          <article>
+            <span class="about-num">02</span>
+            <h3>声音也在浏览器里合成</h3>
+            <p>跃起、拾取、碰撞和背景节拍全部由 Web Audio 即时合成。没有音频文件，也没有加载条。</p>
+          </article>
+          <article>
+            <span class="about-num">03</span>
+            <h3>只记住你的最高分</h3>
+            <p>成绩存在你自己的浏览器里，不上传、不登录。换一台设备，就从零开始刷新纪录。</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand">
+        <span class="brand-symbol" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <ellipse cx="24" cy="24" rx="20" ry="8" fill="none" stroke="currentColor" stroke-width="2.2" transform="rotate(-24 24 24)"/>
+            <path d="M24 8.5 29 19l10.5 5L29 29l-5 10.5L19 29 8.5 24 19 19Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <div><strong>ORBIT ARCADE</strong><small>星环电玩 · 下班后的第一站</small></div>
+      </div>
+      <p class="footer-note">Built with three.js · Sound synthesized in your browser · Hosted on GitHub Pages</p>
+      <div class="footer-links">
+        <a href="https://github.com/richa-yuan/orbit-arcade" target="_blank" rel="noopener">GitHub ↗</a>
+        <span>© 2026</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============================== GAME ============================== -->
+  <section id="game-view" class="game-view" data-state="ready" aria-label="星环疾驰 ORBIT RUSH" hidden>
+    <canvas id="game-canvas" aria-label="《星环疾驰》3D 游戏画面"></canvas>
+    <div class="game-atmos" aria-hidden="true"></div>
+
+    <header class="game-top">
+      <button class="game-exit" id="game-exit" type="button" aria-label="返回游戏大厅" title="返回大厅">
+        <span class="game-exit-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5M8.5 12H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="game-exit-copy"><strong>ORBIT ARCADE</strong><small>返回大厅</small></span>
+      </button>
+
+      <div class="game-scoreboard" aria-label="得分">
+        <div class="score-label">得分 <span>SCORE</span></div>
+        <div class="score-number" id="hud-score">000000</div>
+        <div class="shield-row">
+          <span class="shield-label">护盾</span>
+          <div class="shield-meter" id="shield-meter" role="img" aria-label="剩余护盾 2 层">
+            <span class="shield-pip" data-pip="0"></span>
+            <span class="shield-pip" data-pip="1"></span>
+          </div>
+          <span class="best-inline">最高 <b id="hud-best">000000</b></span>
+        </div>
+      </div>
+
+      <div class="game-tools">
+        <button id="game-sound" class="round-btn" type="button" aria-label="关闭声音" aria-pressed="false" title="声音 (M)">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="game-pause" class="round-btn" type="button" aria-label="暂停游戏" title="暂停 (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="5.5" width="3.6" height="13" rx="1" fill="currentColor"/>
+            <rect x="13.4" y="5.5" width="3.6" height="13" rx="1" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="game-status-left" aria-hidden="true"><span>ORBIT RUSH</span><i></i><span>LIVE</span></div>
+
+    <div id="combo-pill" class="combo-pill" hidden>
+      <div class="combo-copy"><span>连击 <small>COMBO</small></span><strong id="combo-value">×2</strong></div>
+      <i class="combo-bar"><b id="combo-fill"></b></i>
+    </div>
+
+    <div id="game-popups" class="game-popups" aria-hidden="true"></div>
+
+    <div class="game-runstats" aria-hidden="true">
+      <span>航速 <b id="hud-speed">17</b></span><i></i>
+      <span>航程 <b id="hud-distance">0</b> m</span><i></i>
+      <span>最高倍率 <b id="hud-maxcombo">×1</b></span>
+    </div>
+
+    <div class="game-hint" id="game-hint">
+      <kbd>A</kbd><kbd>D</kbd><span class="hint-slash">/</span><kbd>←</kbd><kbd>→</kbd> 变轨
+      <span class="hint-dot"></span><kbd>Space</kbd> 跃起
+      <span class="hint-dot"></span><kbd>P</kbd> 暂停
+    </div>
+
+    <div class="touch-controls" aria-label="触屏控制">
+      <button type="button" class="touch-btn touch-side" data-touch-action="left" aria-label="向左变轨">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="touch-btn touch-jump" data-touch-action="jump" aria-label="跃起">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6m0 0-5.5 5.5M12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>跃起</span>
+      </button>
+      <button type="button" class="touch-btn touch-side" data-touch-action="right" aria-label="向右变轨">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div id="game-flash" class="game-flash" aria-hidden="true"></div>
+    <div id="game-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+    <!-- START -->
+    <div id="start-overlay" class="game-overlay start-overlay">
+      <div class="overlay-panel start-panel" role="dialog" aria-labelledby="start-title">
+        <div class="start-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> 01 / ORBIT RUSH</p>
+          <h2 class="game-title" id="start-title">星环疾驰</h2>
+          <p class="game-title-en">ORBIT RUSH</p>
+          <p class="start-lede">三条轨道，一次跃起。躲开脉冲路障，收集星核把连击推高，看看这一次能飞多远。</p>
+          <div class="start-cta-row">
+            <button class="btn btn-primary btn-large" id="btn-start" type="button"><span>点火出发</span><span aria-hidden="true">→</span></button>
+            <div class="start-best"><span>本机最高分</span><strong id="start-best">000000</strong></div>
+          </div>
+        </div>
+        <aside class="flight-manual" aria-label="飞行手册">
+          <div class="manual-head"><span>飞行手册</span><span>FLIGHT MANUAL</span></div>
+          <ul>
+            <li>
+              <span class="manual-key"><kbd>A</kbd><kbd>D</kbd></span>
+              <div><strong>左右变轨</strong><small>也可以使用方向键，或触屏按钮与滑动</small></div>
+            </li>
+            <li>
+              <span class="manual-key"><kbd>SPACE</kbd></span>
+              <div><strong>跃起</strong><small>橙色低路障可以跳过，紫色高墙必须绕开</small></div>
+            </li>
+            <li>
+              <span class="manual-key manual-diamond" aria-hidden="true">◆</span>
+              <div><strong>收集星核</strong><small>每 4 颗提升一级倍率；青色护盾能补回一层护盾</small></div>
+            </li>
+          </ul>
+          <p class="manual-foot">起步有 2 层护盾。撞上障碍损失 1 层，归零后的下一次碰撞会结束航程。</p>
+        </aside>
+      </div>
+    </div>
+
+    <!-- PAUSE -->
+    <div id="pause-overlay" class="game-overlay" hidden>
+      <div class="overlay-panel modal-panel" role="dialog" aria-labelledby="pause-title">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> PAUSED</p>
+        <h2 id="pause-title">轨道已暂停</h2>
+        <p class="modal-lede">喝口水，星环不会跑。</p>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="btn-resume" type="button"><span>继续飞行</span><span aria-hidden="true">→</span></button>
+          <button class="btn btn-ghost" id="btn-restart-pause" type="button">重新开始</button>
+          <button class="btn btn-text" id="btn-exit-pause" type="button">返回大厅</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="over-overlay" class="game-overlay" hidden>
+      <div class="overlay-panel over-panel" role="dialog" aria-labelledby="over-title">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> RUN COMPLETE</p>
+        <div class="new-record" id="new-record" hidden>✦ 新纪录 · NEW BEST</div>
+        <h2 id="over-title">航程结束</h2>
+        <p class="over-sub" id="over-sub">星环会记得这一次。</p>
+        <div class="over-score">
+          <span>最终得分 <small>FINAL SCORE</small></span>
+          <strong id="over-score">000000</strong>
+          <small>本机最高 <b id="over-best">000000</b></small>
+        </div>
+        <dl class="over-stats">
+          <div><dt>最远航程</dt><dd><b id="over-distance">0</b> m</dd></div>
+          <div><dt>收集星核</dt><dd><b id="over-cores">0</b> 颗</dd></div>
+          <div><dt>最高倍率</dt><dd><b id="over-mult">×1</b></dd></div>
+          <div><dt>飞行时间</dt><dd><b id="over-time">0.0</b> s</dd></div>
+        </dl>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="btn-retry" type="button"><span>再飞一次</span><span aria-hidden="true">→</span></button>
+          <button class="btn btn-ghost" id="btn-exit-over" type="button">返回大厅</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEBGL FALLBACK -->
+    <div id="webgl-fallback" class="game-overlay" hidden>
+      <div class="overlay-panel modal-panel" role="dialog" aria-labelledby="fallback-title">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> WEBGL UNAVAILABLE</p>
+        <h2 id="fallback-title">这台设备暂时点不亮星环</h2>
+        <p class="modal-lede">游戏需要 WebGL 2。请换一个支持硬件加速的现代浏览器，再回来点火。</p>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="btn-fallback-exit" type="button"><span>返回大厅</span><span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== SOON DIALOG ============================== -->
+  <dialog id="soon-dialog" class="soon-dialog" aria-labelledby="soon-title">
+    <button class="soon-close" id="soon-close" type="button" aria-label="关闭弹窗">×</button>
+    <div class="soon-art" aria-hidden="true">
+      <span class="pixel-grid"></span>
+      <span class="pixel-sprite" data-sprite="pinball" id="soon-sprite"></span>
+      <span class="soon-stamp">PIXEL<br>PLACEHOLDER</span>
+    </div>
+    <div class="soon-copy">
+      <p class="eyebrow" id="soon-kicker">02 / PIXEL PLACEHOLDER</p>
+      <h2 id="soon-title">霓虹弹球</h2>
+      <p class="soon-en" id="soon-en">NEON PINBALL</p>
+      <p class="soon-desc" id="soon-desc"></p>
+      <div class="soon-note">
+        <span class="soon-note-dot" aria-hidden="true"></span>
+        <p>这台街机目前是像素占位符。机位已经留好，正式游戏还在搭建中。</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="soon-play" type="button"><span>先玩星环疾驰</span><span aria-hidden="true">→</span></button>
+        <button class="btn btn-ghost" id="soon-dismiss" type="button">继续逛逛</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,160 @@
+# ORBIT ARCADE · 星环电玩
+
+五款 Three.js 小游戏，一台装在浏览器里的街机。
+
+**在线试玩：<https://richa-yuan.github.io/orbit-arcade/>**
+
+首款完整可玩的 3D 三轨跑酷 **《星环疾驰 ORBIT RUSH》** 已经通电；其余四款以手绘 16×16 像素占位符预告，点击卡片可以查看机位说明。无需下载、无需登录、没有外部素材请求。
+
+![ORBIT ARCADE 桌面端大厅](./preview/desktop-hub.jpg)
+
+## 游戏阵容
+
+| 机位 | 游戏 | 类型 | 状态 | 简介 |
+| --- | --- | --- | --- | --- |
+| 01 | **星环疾驰** ORBIT RUSH | 3D 跑酷 | **现已上线** | 三条轨道、一次跃起，收集星核把连击倍率推到 ×5。 |
+| 02 | 霓虹弹球 NEON PINBALL | 街机弹球 | 像素占位 | 把银球留在霓虹台面上，把麻烦全部弹回去。 |
+| 03 | 叠叠高塔 SKY STACK | 益智堆叠 | 像素占位 | 看准节奏，把摇晃的方块一层层码到云上。 |
+| 04 | 超维穿门 HYPER GATE | 反应挑战 | 像素占位 | 在星门合拢之前穿过去。 |
+| 05 | 月面着陆 LUNA LANDER | 物理操控 | 像素占位 | 管好燃料和姿态，在月面上找一个不硌脚的落点。 |
+
+四款占位游戏不会跳转到空页面：点击卡片会打开像素占位说明弹窗，展示对应像素精灵、玩法预告与「先玩星环疾驰」入口。占位素材全部由 `src/pixel-art.js` 里的 16×16 字符网格实时渲染为 SVG，没有位图依赖。
+
+![ORBIT ARCADE 游戏阵容](./preview/desktop-games.jpg)
+
+## 星环疾驰 ORBIT RUSH
+
+![星环疾驰游戏画面](./preview/desktop-game.jpg)
+
+### 操作
+
+| 动作 | 键盘 | 触屏 |
+| --- | --- | --- |
+| 向左 / 向右变轨 | `A` / `D` 或 `←` / `→` | 左下 / 右下按钮，或在画面上左右滑动 |
+| 跃起 | `Space`、`W` 或 `↑` | 底部中央「跃起」按钮，或在画面上向上滑动 |
+| 暂停 / 继续 | `P` 或 `Esc` | 右上角暂停按钮 |
+| 静音 | `M` | 右上角声音按钮 |
+| 开始 / 重开 | `Enter` / `R` | 界面按钮 |
+
+### 规则
+
+- **三条轨道**：飞船自动向前飞行，速度会随时间与航程从 17 逐渐提升到 37。
+- **橙色低路障**可以跃起跳过；**紫色高墙**和**粉色巡逻无人机**必须变轨绕开。
+- **星核**（黄绿色菱形）：每颗 +10 分，并累积连击。每 4 颗星核把倍率提升一级，最高 ×5；4 秒内没有接到下一颗星核，连击清零。
+- **护盾**：每局 2 层。撞到障碍损失 1 层并获得 1.8 秒无敌；护盾归零后再撞一次，航程结束。
+- **青色护盾补给**：捡到可补回 1 层护盾；护盾已满时折算为 +50 分。
+- 场景中的障碍排布由程序生成，每一排都至少保留一条可通行路线；所有跳跃排之间留出了完整的起跳与落地时间。
+- 最高分保存在浏览器 `localStorage`（`orbit-arcade.orbit-rush.best`），不上传服务器。静音偏好同样保存在本地。
+- 支持桌面键盘、移动端触屏按钮与滑动；切到后台时会自动暂停。
+
+### 画面与声音
+
+- **Three.js r187 + WebGL 2**：轨道由自定义 GLSL 着色器绘制流动网格、虚线车道与发光边线；场景包含程序化星云、行星环、卫星、星空、轨道肋梁、灯柱、粒子与泛光后处理。
+- **飞船、障碍与星核**全部用 Three.js 几何体与 PBR 材质实时搭建；没有加载外部模型或贴图。
+- **Web Audio 合成**：所有音效（拾取、连击升级、跃起、碰撞、护盾、结算）与一段 Am–F–C–G 的 104 BPM 背景循环都由 Web Audio 即时合成，没有音频文件。
+- **可访问性**：语义化按钮与标签、键盘焦点管理、`aria-live` 播报、暂停/结算焦点转移、`prefers-reduced-motion` 降级；弹窗使用原生 `<dialog>`。
+- **响应式**：桌面、平板、手机竖屏与手机横屏均有独立布局；游戏相机会随宽高比自动调整。
+
+### 移动端预览
+
+| 大厅 | 游戏 |
+| --- | --- |
+| ![移动端大厅](./preview/mobile-hub.jpg) | ![移动端游戏画面](./preview/mobile-game.jpg) |
+
+## 本地运行
+
+仓库已经提交构建产物 `dist/app.js`、`dist/style.css` 与 `dist/fonts/`，所以**不需要构建即可运行**。
+
+```bash
+# 最简单：直接双击 index.html
+
+# 或者起一个本地静态服务器（npm run serve）
+python3 -m http.server 8790
+# 打开 http://127.0.0.1:8790
+```
+
+修改源码后重新构建：
+
+```bash
+npm install
+npm run build
+```
+
+`npm run build` 会重新生成 `dist/app.js`（esbuild 打包的 Three.js 应用）与 `dist/style.css`（含本地字体资源）。
+
+## 测试
+
+```bash
+npm test
+```
+
+`scripts/smoke-test.mjs` 会在内存里启动静态服务器，用 Playwright 驱动本机 Chrome（找不到时会尝试常见 Chromium 路径，也可通过 `CHROME_PATH` 指定）完成 108 项断言，覆盖：
+
+- 大厅、五张卡片、四款像素占位弹窗与 Three.js 主视觉；
+- 占位弹窗进入游戏、退出按钮、浏览器前进/后退与深链 `#/play/orbit-rush`；
+- 变轨、跳跃、低路障免伤、碰撞扣盾、无敌时间、护盾补给、连击倍率与过期、暂停、重开、静音、结算与新纪录；
+- 42 秒程序化生成压力运行、最高分 `localStorage` 持久化与刷新恢复；
+- 实时游戏循环与键盘响应；
+- 390×844 触屏设备上的布局、触屏按钮、滑动、暂停与结算弹窗；
+- `file://` 直接打开（无需服务器）时的加载与运行。
+
+当前结果：**108 / 108 通过**。
+
+## 项目结构
+
+```text
+orbit-arcade/
+├── index.html                 大厅 + 游戏界面 + 占位弹窗的静态结构
+├── assets/
+│   ├── fonts/                 本地字体（Orbitron / Rajdhani / Fraunces / Manrope）
+│   └── orbit-rush-cover.webp  游戏封面（由真实游戏画面生成）
+├── dist/                      构建产物（提交到仓库，供 GitHub Pages 直接使用）
+│   ├── app.js
+│   ├── style.css
+│   └── fonts/
+├── preview/                   桌面端 / 移动端预览图
+├── scripts/
+│   ├── build.mjs              esbuild 构建脚本
+│   └── smoke-test.mjs         Playwright 端到端冒烟测试
+├── src/
+│   ├── main.js                应用入口，串联大厅与游戏
+│   ├── hub.js                 大厅路由、像素弹窗、Three.js 星环雕塑
+│   ├── game/
+│   │   ├── index.js           游戏规则、输入、HUD、状态机与调试接口
+│   │   └── world.js           Three.js 场景、轨道着色器、飞船、障碍、粒子
+│   ├── audio.js               Web Audio 音效与背景音乐合成
+│   ├── pixel-art.js           四款像素占位精灵与文案
+│   └── style.css              全部样式（响应式、动画、无障碍）
+├── .nojekyll                  跳过 Jekyll 处理
+├── LICENSE                    MIT
+└── package.json
+```
+
+## 部署到 GitHub Pages
+
+站点是纯静态文件，构建产物已提交在 `dist/`，页面资源全部为相对路径，因此无需服务端或环境变量。
+
+仓库已配置为 **从 `main` 分支根目录发布**（Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/ (root)`）。`.nojekyll` 会跳过 Jekyll 处理，`dist/` 与所有静态资源会原样上线；每次 `git push` 到 `main` 后 GitHub Pages 会自动重新构建。
+
+更新站点：
+
+```bash
+npm run build                  # 改了 src/ 或 index.html 后，先更新 dist/
+npm test                       # 可选：跑一遍 108 项端到端检查
+git add -A && git commit -m "Update game"
+git push                       # 推送后工作流自动发布
+```
+
+如果以后需要切换为 GitHub Actions 部署，可以在仓库的 Pages 设置中把 Source 改为 **GitHub Actions**，再添加自己的工作流。
+
+调试模式：在 URL 后加 `?debug=1` 可以启用 `window.__ORBIT_DEBUG__` 测试接口（用于自动化测试，正常游玩不需要）。
+
+## 字体与许可
+
+- 代码与像素占位素材：MIT License，见 [LICENSE](./LICENSE)。
+- 本地内置字体 Orbitron、Rajdhani、Fraunces、Manrope 来自 Google Fonts，均以 SIL Open Font License 1.1 发布；字体文件仅用于离线渲染与版式，不单独售卖。
+- 游戏封面与预览图由本仓库实际运行画面截取生成。
+
+---
+
+**ORBIT ARCADE · 星环电玩** — 下班后的第一站，去星星那边。

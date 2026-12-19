@@ -1,0 +1,17 @@
+{
+  "name": "orbit-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ORBIT ARCADE 星环电玩 — 5 款 Three.js 小游戏聚合，首款《星环疾驰 ORBIT RUSH》完整可玩。",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "python3 -m http.server 8790",
+    "test": "node scripts/smoke-test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.187.0"
+  }
+}

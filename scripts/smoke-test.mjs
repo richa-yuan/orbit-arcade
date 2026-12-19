@@ -1,0 +1,565 @@
+/**
+ * End-to-end smoke test for ORBIT ARCADE.
+ * Serves the static build from memory, drives it in headless Chrome and checks:
+ * hub + 4 pixel placeholders, routing, all game rules, persistence, real-time
+ * input, touch controls, responsive layout and file:// loading.
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const chromeCandidates = [
+  process.env.CHROME_PATH,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+].filter(Boolean);
+const executablePath = chromeCandidates.find((candidate) => existsSync(candidate));
+if (!executablePath) {
+  console.error('No Chrome/Chromium executable found. Set CHROME_PATH and retry.');
+  process.exit(1);
+}
+
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json',
+};
+
+const server = http.createServer((req, res) => {
+  try {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const relative = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep) && file !== root) {
+      res.writeHead(403);
+      res.end('forbidden');
+      return;
+    }
+    if (!existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404);
+      res.end('not found');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+    });
+    fs.createReadStream(file).pipe(res);
+  } catch {
+    res.writeHead(500);
+    res.end('server error');
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+let passed = 0;
+function assert(condition, message) {
+  if (!condition) throw new Error(`ASSERT FAILED: ${message}`);
+  passed++;
+  console.log(`  ✓ ${message}`);
+}
+
+const getState = (page) => page.evaluate(() => window.__ORBIT_DEBUG__.getState());
+const call = (page, fn, ...args) =>
+  page.evaluate(({ fn, args }) => window.__ORBIT_DEBUG__[fn](...args), { fn, args });
+const waitState = (page, state, timeout = 8000) =>
+  page.waitForFunction(
+    (wanted) => window.__ORBIT_DEBUG__?.getState().state === wanted,
+    state,
+    { timeout, polling: 40 }
+  );
+const pad6 = (n) => String(Math.max(0, Math.floor(n))).padStart(6, '0');
+
+function watch(page, errors, external, allowedBase = base) {
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
+  });
+  page.on('requestfailed', (request) => {
+    errors.push(`requestfailed: ${request.url()} ${request.failure()?.errorText || ''}`);
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(`http ${response.status()}: ${response.url()}`);
+  });
+  page.on('request', (request) => {
+    const url = request.url();
+    if (/^https?:\/\//.test(url) && !url.startsWith(allowedBase)) external.push(url);
+  });
+}
+
+const browser = await chromium.launch({
+  executablePath,
+  headless: true,
+  args: [
+    '--ignore-gpu-blocklist',
+    '--hide-scrollbars',
+    '--autoplay-policy=no-user-gesture-required',
+  ],
+});
+
+try {
+  /* ====================================================================== */
+  console.log('\n[1/6] Hub, pixel placeholders, dialog & routing');
+  const hubContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const hub = await hubContext.newPage();
+  const hubErrors = [];
+  const hubExternal = [];
+  watch(hub, hubErrors, hubExternal);
+  await hub.goto(`${base}/?debug=1`, { waitUntil: 'networkidle', timeout: 30000 });
+  await hub.waitForFunction(() => !!window.__ORBIT_DEBUG__, null, { timeout: 10000 });
+  await hub.waitForTimeout(600);
+
+  assert((await hub.title()).includes('ORBIT ARCADE'), 'document title is set');
+  assert(await hub.evaluate(() => document.fonts.check('700 24px Orbitron')), 'local Orbitron font loaded');
+  assert(await hub.evaluate(() => document.fonts.check('600 24px Fraunces')), 'local Fraunces font loaded');
+  assert(await hub.evaluate(() => document.fonts.check('600 24px Manrope')), 'local Manrope font loaded');
+  assert(await hub.locator('#hub-view').isVisible(), 'hub view is visible at boot');
+  assert(await hub.locator('#game-view').isHidden(), 'game view is hidden at boot');
+  assert((await hub.locator('.game-card').count()) === 5, 'hub renders exactly five game cards');
+  assert((await hub.locator('.live-card').count()) === 1, 'one live playable game card');
+  assert((await hub.locator('.placeholder-card').count()) === 4, 'four pixel placeholder cards');
+  assert(
+    await hub.evaluate(() => {
+      const rect = document.getElementById('orbit-canvas').getBoundingClientRect();
+      return rect.width > 200 && rect.height > 200 && !document.getElementById('hero-visual').classList.contains('no-webgl');
+    }),
+    'hero Three.js canvas rendered in WebGL'
+  );
+  assert(
+    await hub.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+    'hub has no horizontal overflow at 1440px'
+  );
+  assert(
+    await hub.evaluate(() => {
+      const cover = document.querySelector('.live-cover');
+      return cover.complete && cover.naturalWidth > 0;
+    }),
+    'live game cover image loaded'
+  );
+  assert(
+    await hub.evaluate(() =>
+      [...document.querySelectorAll('.placeholder-card .pixel-sprite svg')].every(
+        (svg) => svg.querySelectorAll('rect').length > 60
+      )
+    ),
+    'all four pixel placeholder sprites are rendered as SVG pixel grids'
+  );
+  assert(hubExternal.length === 0, 'no external network requests on the hub');
+
+  const placeholders = [
+    ['pinball', '霓虹弹球'],
+    ['stack', '叠叠高塔'],
+    ['gate', '超维穿门'],
+    ['lander', '月面着陆'],
+  ];
+  for (const [name, title] of placeholders) {
+    await hub.click(`[data-open-soon="${name}"]`);
+    await hub.waitForFunction(() => document.getElementById('soon-dialog').open, null, { timeout: 2000 });
+    assert((await hub.locator('#soon-title').textContent()) === title, `placeholder dialog opens for ${title}`);
+    assert(
+      await hub.evaluate(() => document.getElementById('soon-dialog').textContent.includes('像素占位符')),
+      `dialog explains that ${title} is a pixel placeholder`
+    );
+    assert(
+      (await hub.locator('#soon-sprite svg rect').count()) > 60,
+      `dialog shows the pixel sprite for ${title}`
+    );
+    await hub.click('#soon-close');
+    await hub.waitForFunction(() => !document.getElementById('soon-dialog').open, null, { timeout: 2000 });
+  }
+  assert(!(await hub.evaluate(() => document.body.classList.contains('dialog-open'))), 'closing a dialog restores page scrolling');
+
+  await hub.click('[data-open-soon="pinball"]');
+  await hub.click('#soon-play');
+  await waitState(hub, 'ready');
+  assert((await hub.evaluate(() => location.hash)) === '#/play/orbit-rush', 'placeholder dialog CTA opens the playable game');
+  assert(await hub.locator('#hub-view').isHidden(), 'hub is hidden while playing');
+  assert((await getState(hub)).active === true, 'game controller is active after entering from a dialog');
+  await hub.click('#game-exit');
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 4000 });
+  assert((await getState(hub)).active === false, 'game exit button returns to the hub');
+  assert(await hub.locator('#game-view').isHidden(), 'game view is hidden after returning to the hub');
+
+  await hub.click('#hero-play');
+  await waitState(hub, 'ready');
+  await hub.goBack();
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 4000 });
+  assert((await getState(hub)).active === false, 'browser back from the game returns to the hub');
+  assert(hubErrors.length === 0, `no runtime errors while browsing the hub (${hubErrors.length})`);
+  await hubContext.close();
+
+  /* ====================================================================== */
+  console.log('\n[2/6] Game rules — movement, cores, combos, shields & game over');
+  const gameContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const game = await gameContext.newPage();
+  const gameErrors = [];
+  const gameExternal = [];
+  watch(game, gameErrors, gameExternal);
+  await game.goto(`${base}/?debug=1#/play/orbit-rush`, { waitUntil: 'networkidle', timeout: 30000 });
+  await game.waitForFunction(() => !!window.__ORBIT_DEBUG__, null, { timeout: 10000 });
+  await waitState(game, 'ready');
+  await game.waitForTimeout(250);
+
+  let s = await getState(game);
+  assert(s.state === 'ready' && s.overlays.start === true, 'deep link opens the game on its start overlay');
+  assert(s.hasWorld === true && s.worldError === null, 'WebGL game world initialised');
+  assert((await game.locator('#hud-score').textContent()) === '000000', 'score starts at 000000');
+  assert((await game.locator('#shield-meter .shield-pip:not(.lost)').count()) === 2, 'run starts with two shield pips');
+
+  await call(game, 'setManual', true);
+  await game.click('#btn-start');
+  await waitState(game, 'playing');
+  await game.evaluate(() => {
+    const d = window.__ORBIT_DEBUG__;
+    d.clearEntities();
+    d.setSpawning(false);
+  });
+  await game.waitForTimeout(120);
+  s = await getState(game);
+  assert(s.state === 'playing' && s.score === 0 && s.shields === 2 && s.lane === 1, 'start button launches a clean run');
+  assert(s.musicPlaying === true && s.audioState !== null, 'Web Audio starts the music loop on the user gesture');
+
+  await game.keyboard.press('KeyD');
+  s = await call(game, 'advance', 0.32);
+  assert(s.targetLane === 2 && s.x > 1.5, 'D key switches one lane to the right');
+  await game.keyboard.press('KeyA');
+  s = await call(game, 'advance', 0.5);
+  assert(s.targetLane === 1 && Math.abs(s.x) < 0.2, 'A key switches back to the centre lane');
+
+  await game.keyboard.press('Space');
+  s = await call(game, 'advance', 0.16);
+  assert(s.grounded === false && s.jumpY > 0.5, 'Space launches the ship into a jump');
+  s = await call(game, 'advance', 0.8);
+  assert(s.grounded === true && s.jumpY === 0, 'ship lands cleanly after a jump');
+
+  for (let i = 0; i < 4; i++) {
+    await call(game, 'spawn', { type: 'core', lane: 1, z: 9 - 3 - i * 3, y: 1.7 });
+  }
+  s = await call(game, 'advance', 0.95);
+  assert(s.cores === 4 && s.combo === 4 && s.multiplier === 2, 'four cores build a ×2 combo multiplier');
+  assert(s.maxMultiplier === 2 && s.score >= 50, 'core points and max multiplier are tracked');
+  assert(
+    (await game.locator('#combo-pill').isVisible()) &&
+      (await game.locator('#combo-value').textContent()) === '×2',
+    'combo pill becomes visible with the current multiplier'
+  );
+  s = await call(game, 'advance', 4.5);
+  assert(s.combo === 0 && s.multiplier === 1, 'combo expires after the collection window');
+  assert(await game.locator('#combo-pill').isHidden(), 'combo pill hides when the combo expires');
+
+  await call(game, 'spawn', { type: 'barrier', lane: 1, z: 9 - 4, y: 0 });
+  await game.keyboard.press('Space');
+  s = await call(game, 'advance', 0.85);
+  assert(s.shields === 2 && s.state === 'playing', 'jumping clears an orange low barrier without damage');
+
+  await call(game, 'spawn', { type: 'barrier', lane: 1, z: 9 - 3, y: 0 });
+  s = await call(game, 'advance', 0.3);
+  assert(s.shields === 1 && s.invuln > 0 && s.state === 'playing', 'hitting a low barrier costs one shield');
+  await call(game, 'spawn', { type: 'wall', lane: 1, z: 9 - 3, y: 0 });
+  s = await call(game, 'advance', 0.3);
+  assert(s.shields === 1 && s.state === 'playing', 'invulnerability window protects from a second hit');
+
+  await call(game, 'setInvuln', 0);
+  await call(game, 'spawn', { type: 'wall', lane: 1, z: 9 - 3, y: 0 });
+  s = await call(game, 'advance', 0.3);
+  assert(s.shields === 0 && s.state === 'playing', 'losing the last shield does not end the run immediately');
+  assert(s.overlays.over === false, 'game over overlay stays hidden while the run is alive');
+
+  await call(game, 'setInvuln', 0);
+  await call(game, 'spawn', { type: 'wall', lane: 1, z: 9 - 3, y: 0 });
+  s = await call(game, 'advance', 0.3);
+  assert(s.state === 'over' && s.overlays.over === true, 'next collision after shields reach zero ends the run');
+  assert(s.best === s.score && s.score > 0, 'new high score is recorded');
+  assert((await game.locator('#over-score').textContent()) === pad6(s.score), 'game over card shows the final score');
+  assert(await game.locator('#new-record').isVisible(), 'new record badge appears on a record run');
+  assert(
+    await game.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('orbit-arcade.orbit-rush.best') || '{}');
+      return stored.score === window.__ORBIT_DEBUG__.getState().score;
+    }),
+    'high score is persisted to localStorage'
+  );
+  const savedBest = s.best;
+
+  await game.click('#btn-retry');
+  await waitState(game, 'playing');
+  await game.evaluate(() => {
+    const d = window.__ORBIT_DEBUG__;
+    d.clearEntities();
+    d.setSpawning(false);
+  });
+  s = await getState(game);
+  assert(s.score === 0 && s.shields === 2 && s.cores === 0 && s.state === 'playing', 'retry resets score, shields and collectibles');
+  assert(s.best === savedBest, 'best score survives a retry');
+
+  await call(game, 'setShields', 1);
+  await call(game, 'spawn', { type: 'shield', lane: 1, z: 9 - 3, y: 1.85 });
+  s = await call(game, 'advance', 0.3);
+  assert(s.shields === 2 && s.state === 'playing', 'cyan shield pickup restores one shield');
+  const scoreBeforeShield = s.score;
+  await call(game, 'spawn', { type: 'shield', lane: 1, z: 9 - 3, y: 1.85 });
+  s = await call(game, 'advance', 0.3);
+  assert(s.shields === 2 && s.score >= scoreBeforeShield + 50, 'shield pickup with full shields converts to bonus points');
+
+  await game.keyboard.press('KeyP');
+  s = await getState(game);
+  assert(s.state === 'paused' && s.overlays.pause === true, 'P key pauses the run');
+  await game.click('#btn-resume');
+  await waitState(game, 'playing');
+  assert((await getState(game)).overlays.pause === false, 'resume button continues the run');
+
+  await game.keyboard.press('KeyP');
+  await waitState(game, 'paused');
+  await game.click('#btn-restart-pause');
+  await waitState(game, 'playing');
+  await game.evaluate(() => {
+    const d = window.__ORBIT_DEBUG__;
+    d.clearEntities();
+    d.setSpawning(false);
+  });
+  s = await getState(game);
+  assert(s.score === 0 && s.shields === 2 && s.state === 'playing', 'restart from the pause menu starts a fresh run');
+
+  const mutedBefore = s.muted;
+  await game.click('#game-sound');
+  s = await getState(game);
+  assert(s.muted === !mutedBefore, 'sound button toggles mute state');
+  assert((await game.locator('#game-sound').getAttribute('aria-label')) === '开启声音', 'mute button updates its accessible label');
+  assert((await game.evaluate(() => localStorage.getItem('orbit-arcade.muted'))) === '1', 'mute preference is persisted');
+  await game.click('#game-sound');
+  s = await getState(game);
+  assert(s.muted === false, 'sound button toggles back on');
+
+  await call(game, 'setInvuln', 999);
+  await call(game, 'setSpawning', true);
+  await call(game, 'resetSpawnTimer', 0.1);
+  s = await call(game, 'advance', 42);
+  assert(s.state === 'playing' && s.distance > 900, '42-second spawner soak run keeps the game alive and moving');
+  assert(s.speed > 30 && s.entities.length > 5, 'difficulty speed and procedural rows keep advancing');
+  assert(s.shields === 2, 'invulnerable soak run does not consume shields');
+
+  const bestBeforeExit = Math.max(s.best, s.score);
+  await game.click('#game-exit');
+  await game.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 4000 });
+  assert((await game.evaluate(() => location.hash)) === '#games', 'deep-linked game exits to the games section');
+  assert((await getState(game)).active === false, 'game controller stops after exit');
+
+  await game.reload({ waitUntil: 'networkidle' });
+  await game.waitForFunction(() => !!window.__ORBIT_DEBUG__, null, { timeout: 10000 });
+  s = await getState(game);
+  assert(s.best === bestBeforeExit, 'best score survives a full page reload');
+  await game.click('#hero-play');
+  await waitState(game, 'ready');
+  assert((await game.locator('#start-best').textContent()) === pad6(bestBeforeExit), 'start overlay shows the persisted best score');
+  assert(gameErrors.length === 0, `no runtime errors during the rule tests (${gameErrors.length})`);
+  assert(gameExternal.length === 0, 'no external network requests during the game');
+  await gameContext.close();
+
+  /* ====================================================================== */
+  console.log('\n[3/6] Real-time loop and keyboard controls');
+  const liveContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const live = await liveContext.newPage();
+  const liveErrors = [];
+  const liveExternal = [];
+  watch(live, liveErrors, liveExternal);
+  await live.goto(`${base}/?debug=1#/play/orbit-rush`, { waitUntil: 'networkidle', timeout: 30000 });
+  await waitState(live, 'ready');
+  await live.click('#btn-start');
+  await waitState(live, 'playing');
+  await live.waitForTimeout(650);
+  s = await getState(live);
+  assert(s.state === 'playing' && s.distance > 5 && s.score > 0, 'real-time loop advances distance and score');
+  await live.keyboard.press('ArrowRight');
+  await live.waitForTimeout(260);
+  s = await getState(live);
+  assert(s.targetLane === 2 && s.x > 1.0, 'real-time arrow key lane switch responds');
+  await live.keyboard.press('Space');
+  await live.waitForTimeout(110);
+  s = await getState(live);
+  assert(s.grounded === false && s.jumpY > 0.3, 'real-time Space jump lifts the ship');
+  await live.waitForTimeout(950);
+  s = await getState(live);
+  assert(s.grounded === true, 'real-time jump lands');
+  await live.keyboard.press('KeyP');
+  await waitState(live, 'paused');
+  const pausedAt = (await getState(live)).distance;
+  await live.waitForTimeout(380);
+  s = await getState(live);
+  assert(Math.abs(s.distance - pausedAt) < 0.02 && s.overlays.pause === true, 'paused loop freezes the simulation');
+  await live.click('#btn-resume');
+  await waitState(live, 'playing');
+  await live.waitForTimeout(280);
+  s = await getState(live);
+  assert(s.distance > pausedAt + 1, 'resumed loop continues from the paused position');
+  assert(liveErrors.length === 0, `no runtime errors in real-time mode (${liveErrors.length})`);
+  await liveContext.close();
+
+  /* ====================================================================== */
+  console.log('\n[4/6] Mobile layout, touch controls, swipes & overlays');
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  const mobile = await mobileContext.newPage();
+  const mobileErrors = [];
+  const mobileExternal = [];
+  watch(mobile, mobileErrors, mobileExternal);
+  await mobile.goto(`${base}/?debug=1`, { waitUntil: 'networkidle', timeout: 30000 });
+  await mobile.waitForFunction(() => !!window.__ORBIT_DEBUG__, null, { timeout: 10000 });
+  await mobile.waitForTimeout(500);
+  assert(
+    await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+    'mobile hub has no horizontal overflow at 390px'
+  );
+  assert(
+    await mobile.evaluate(() => document.querySelector('.hero h1').getBoundingClientRect().height < 120),
+    'mobile hero headline stays on two lines'
+  );
+  assert((await mobile.locator('.game-card').count()) === 5, 'mobile hub shows all five cards');
+  await mobile.tap('[data-open-soon="gate"]');
+  await mobile.waitForFunction(() => document.getElementById('soon-dialog').open, null, { timeout: 2000 });
+  const dialogRect = await mobile.locator('#soon-dialog').boundingBox();
+  assert(dialogRect.x >= 0 && dialogRect.y >= 0 && dialogRect.x + dialogRect.width <= 391, 'mobile placeholder dialog fits the viewport width');
+  assert((await mobile.locator('#soon-title').textContent()) === '超维穿门', 'mobile placeholder dialog shows the tapped game');
+  await mobile.tap('#soon-dismiss');
+  await mobile.waitForFunction(() => !document.getElementById('soon-dialog').open, null, { timeout: 2000 });
+
+  await mobile.tap('#hero-play');
+  await waitState(mobile, 'ready');
+  assert(await mobile.evaluate(() => document.body.classList.contains('touch-device')), 'touch-device mode is detected on mobile');
+  assert(
+    await mobile.evaluate(() => {
+      const panel = document.querySelector('#start-overlay .overlay-panel').getBoundingClientRect();
+      const btn = document.getElementById('btn-start').getBoundingClientRect();
+      return panel.top >= 0 && btn.bottom <= window.innerHeight + 1;
+    }),
+    'mobile start panel and CTA fit within 844px height'
+  );
+  await mobile.tap('#btn-start');
+  await waitState(mobile, 'playing');
+  assert(
+    await mobile.evaluate(() => getComputedStyle(document.querySelector('.touch-controls')).display === 'flex'),
+    'touch controls become visible while playing on mobile'
+  );
+  assert(
+    await mobile.evaluate(() =>
+      [...document.querySelectorAll('[data-touch-action]')].every((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.width >= 60 && rect.height >= 60 && rect.bottom <= window.innerHeight && rect.left >= 0 && rect.right <= window.innerWidth;
+      })
+    ),
+    'three touch buttons are fully visible inside the mobile viewport'
+  );
+  await mobile.tap('[data-touch-action="right"]');
+  await mobile.waitForTimeout(260);
+  s = await getState(mobile);
+  assert(s.targetLane === 2 && s.x > 1.0, 'touch right button changes lane');
+  await mobile.tap('[data-touch-action="jump"]');
+  await mobile.waitForTimeout(100);
+  s = await getState(mobile);
+  assert(s.grounded === false && s.jumpY > 0.2, 'touch jump button launches a jump');
+  await mobile.waitForTimeout(850);
+  await mobile.tap('[data-touch-action="left"]');
+  await mobile.tap('[data-touch-action="left"]');
+  await mobile.waitForTimeout(450);
+  s = await getState(mobile);
+  assert(s.targetLane === 0 && s.x < -1.0, 'two touch left presses reach the left lane');
+
+  await mobile.evaluate(() => {
+    const canvas = document.getElementById('game-canvas');
+    const make = (type, x, y) =>
+      new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true });
+    canvas.dispatchEvent(make('pointerdown', 180, 470));
+    canvas.dispatchEvent(make('pointerup', 255, 474));
+  });
+  await mobile.waitForTimeout(380);
+  s = await getState(mobile);
+  assert(s.targetLane === 1, 'horizontal swipe on the canvas changes lane');
+
+  await mobile.tap('#game-pause');
+  await waitState(mobile, 'paused');
+  assert(
+    await mobile.evaluate(() => {
+      const panel = document.querySelector('#pause-overlay .overlay-panel').getBoundingClientRect();
+      return panel.top >= 0 && panel.bottom <= window.innerHeight + 1;
+    }),
+    'mobile pause panel fits the viewport'
+  );
+  await mobile.tap('#btn-resume');
+  await waitState(mobile, 'playing');
+
+  await call(mobile, 'setManual', true);
+  await mobile.evaluate(() => {
+    const d = window.__ORBIT_DEBUG__;
+    d.clearEntities();
+    d.setSpawning(false);
+    d.setInvuln(0);
+  });
+  await call(mobile, 'advance', 0.35);
+  for (let i = 0; i < 3; i++) {
+    await call(mobile, 'setInvuln', 0);
+    await call(mobile, 'spawn', { type: 'wall', lane: 1, z: 9 - 3, y: 0 });
+    await call(mobile, 'advance', 0.3);
+  }
+  s = await getState(mobile);
+  assert(s.state === 'over' && s.overlays.over === true, 'mobile game over state appears after three collisions');
+  assert(
+    await mobile.evaluate(() => {
+      const panel = document.querySelector('#over-overlay .overlay-panel').getBoundingClientRect();
+      return panel.top >= -1 && panel.bottom <= window.innerHeight + 1;
+    }),
+    'mobile game over panel fits the viewport'
+  );
+  assert((await mobile.locator('#btn-retry').isVisible()) && (await mobile.locator('#btn-exit-over').isVisible()), 'mobile game over actions are visible');
+  await mobile.tap('#btn-retry');
+  await waitState(mobile, 'playing');
+  assert(
+    await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+    'mobile game view has no horizontal overflow'
+  );
+  assert(mobileErrors.length === 0, `no runtime errors on mobile (${mobileErrors.length})`);
+  await mobileContext.close();
+
+  /* ====================================================================== */
+  console.log('\n[5/6] Direct file:// loading (no server required)');
+  const fileContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const filePage = await fileContext.newPage();
+  const fileErrors = [];
+  watch(filePage, fileErrors, []);
+  const fileUrl = `${pathToFileURL(path.join(root, 'index.html')).href}?debug=1#/play/orbit-rush`;
+  await filePage.goto(fileUrl, { waitUntil: 'load', timeout: 30000 });
+  await filePage.waitForFunction(() => !!window.__ORBIT_DEBUG__, null, { timeout: 10000 });
+  await waitState(filePage, 'ready');
+  s = await getState(filePage);
+  assert(s.state === 'ready' && s.hasWorld === true, 'game boots from file:// with a live WebGL world');
+  await filePage.click('#btn-start');
+  await waitState(filePage, 'playing');
+  await filePage.waitForTimeout(450);
+  s = await getState(filePage);
+  assert(s.distance > 0 && s.state === 'playing', 'file:// build plays in real time');
+  assert(fileErrors.length === 0, `no runtime errors when loaded via file:// (${fileErrors.length})`);
+  await fileContext.close();
+
+  /* ====================================================================== */
+  console.log('\n[6/6] Summary');
+  console.log(`\nAll checks passed — ${passed} assertions.`);
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
