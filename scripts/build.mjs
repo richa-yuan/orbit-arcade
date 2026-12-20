@@ -30,3 +30,17 @@ const js = statSync(resolve(root, 'dist/app.js')).size;
 const css = statSync(resolve(root, 'dist/style.css')).size;
 console.log(`Built dist/app.js — ${(js / 1024).toFixed(1)} KB`);
 console.log(`Built dist/style.css — ${(css / 1024).toFixed(1)} KB`);
+
+// Cabinet 02 — NEON PINBALL (embedded as a self-contained Three.js page).
+await build({
+  entryPoints: [resolve(root, 'pinball/src/game.js')],
+  bundle: true,
+  format: 'iife',
+  target: ['es2020'],
+  minify: true,
+  legalComments: 'none',
+  outfile: resolve(root, 'pinball/dist/game.js'),
+  logLevel: 'warning',
+});
+const pinballJs = statSync(resolve(root, 'pinball/dist/game.js')).size;
+console.log(`Built pinball/dist/game.js — ${(pinballJs / 1024).toFixed(1)} KB`);

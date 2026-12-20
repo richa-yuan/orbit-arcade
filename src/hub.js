@@ -519,7 +519,10 @@ export function initHub({ game }) {
   const soonEn = document.getElementById('soon-en');
   const soonDesc = document.getElementById('soon-desc');
   const heroPlay = document.getElementById('hero-play');
-  const cardPlay = document.getElementById('card-play');
+  const pinballView = document.getElementById('pinball-view');
+  const pinballHost = document.getElementById('pinball-host');
+  const pinballLoading = document.getElementById('pinball-loading');
+  const debugEnabled = new URLSearchParams(window.location.search).has('debug');
 
   let heroStage = null;
   if (orbitCanvas && stageWrap) {
@@ -534,6 +537,74 @@ export function initHub({ game }) {
 
   let pushedByUs = false;
   let returnFocus = null;
+  let pinballRouteActive = false;
+  let pinballFrame = null;
+  let loadingHideTimer = null;
+
+  function routeFromHash() {
+    if (window.location.hash === '#/play/orbit-rush') return 'orbit-rush';
+    if (window.location.hash === '#/play/neon-pinball') return 'neon-pinball';
+    return null;
+  }
+
+  function hidePinball() {
+    if (!pinballView) return;
+    pinballRouteActive = false;
+    if (loadingHideTimer) {
+      window.clearTimeout(loadingHideTimer);
+      loadingHideTimer = null;
+    }
+    pinballView.hidden = true;
+    // Removing the iframe drops its joint session-history entries too, so the
+    // browser Back button always returns to the hub instead of stepping
+    // through iframe loads.
+    if (pinballFrame) {
+      pinballFrame.remove();
+      pinballFrame = null;
+    }
+    if (pinballLoading) {
+      pinballLoading.hidden = false;
+      pinballLoading.classList.remove('is-hiding');
+    }
+  }
+
+  function showPinball() {
+    if (!pinballView || !pinballHost || pinballRouteActive) return;
+    pinballRouteActive = true;
+    pinballView.hidden = false;
+    if (pinballLoading) {
+      pinballLoading.hidden = false;
+      pinballLoading.classList.remove('is-hiding');
+    }
+    const frame = document.createElement('iframe');
+    frame.id = 'pinball-frame';
+    frame.className = 'pinball-frame';
+    frame.title = '霓虹弹球 NEON PINBALL — Three.js 3D 弹珠台';
+    frame.allow = 'autoplay; fullscreen';
+    frame.tabIndex = 0;
+    frame.addEventListener('load', () => {
+      if (frame !== pinballFrame || !pinballRouteActive) return;
+      if (loadingHideTimer) window.clearTimeout(loadingHideTimer);
+      if (pinballLoading) pinballLoading.classList.add('is-hiding');
+      loadingHideTimer = window.setTimeout(() => {
+        loadingHideTimer = null;
+        if (frame === pinballFrame && pinballLoading) pinballLoading.hidden = true;
+      }, 280);
+      try {
+        frame.focus({ preventScroll: true });
+      } catch {
+        /* focus is best-effort */
+      }
+    });
+    pinballFrame = frame;
+    pinballHost.replaceChildren(frame);
+    frame.src = `./pinball/index.html?embed=1${debugEnabled ? '&debug=1' : ''}`;
+  }
+
+  window.addEventListener('message', (event) => {
+    if (!pinballFrame || !pinballFrame.isConnected || event.source !== pinballFrame.contentWindow) return;
+    if (event.data && event.data.type === 'orbit:exit') closeGame();
+  });
 
   function openSoon(name) {
     const info = PIXEL_GAMES[name];
@@ -557,15 +628,24 @@ export function initHub({ game }) {
   }
 
   function syncRoute() {
-    const wantsGame = window.location.hash === '#/play/orbit-rush';
-    hubView.hidden = wantsGame;
+    const route = routeFromHash();
+    hubView.hidden = Boolean(route);
     document.documentElement.classList.remove('deep-link');
-    if (heroStage) heroStage.setActive(!wantsGame);
-    if (wantsGame) {
+    if (heroStage) heroStage.setActive(!route);
+    if (route === 'orbit-rush') {
       closeSoon();
+      hidePinball();
+      document.body.classList.add('in-game');
       if (!game.isActive()) game.enter();
+    } else if (route === 'neon-pinball') {
+      closeSoon();
+      if (game.isActive()) game.leave();
+      document.body.classList.add('in-game');
+      showPinball();
     } else {
       if (game.isActive()) game.leave();
+      hidePinball();
+      document.body.classList.remove('in-game');
       if (returnFocus && returnFocus.isConnected) {
         returnFocus.focus({ preventScroll: true });
       }
@@ -573,10 +653,12 @@ export function initHub({ game }) {
     }
   }
 
-  function openGame() {
+  function openGame(route = 'orbit-rush') {
+    const target = route === 'neon-pinball' ? 'neon-pinball' : 'orbit-rush';
+    const targetHash = `#/play/${target}`;
     closeSoon();
-    if (window.location.hash === '#/play/orbit-rush') {
-      if (!game.isActive()) syncRoute();
+    if (window.location.hash === targetHash) {
+      if (routeFromHash() !== target) syncRoute();
       return;
     }
     if (
@@ -587,7 +669,7 @@ export function initHub({ game }) {
     } else {
       returnFocus = null;
     }
-    window.history.pushState({ orbit: 'game' }, '', '#/play/orbit-rush');
+    window.history.pushState({ orbit: 'game', game: target }, '', targetHash);
     pushedByUs = true;
     syncRoute();
   }
@@ -618,15 +700,17 @@ export function initHub({ game }) {
     document.getElementById('soon-dismiss').addEventListener('click', closeSoon);
     document.getElementById('soon-play').addEventListener('click', () => {
       closeSoon();
-      openGame();
+      openGame('orbit-rush');
     });
   }
 
   document.querySelectorAll('[data-open-soon]').forEach((button) => {
     button.addEventListener('click', () => openSoon(button.getAttribute('data-open-soon')));
   });
-  if (heroPlay) heroPlay.addEventListener('click', openGame);
-  if (cardPlay) cardPlay.addEventListener('click', openGame);
+  document.querySelectorAll('[data-open-game]').forEach((button) => {
+    button.addEventListener('click', () => openGame(button.getAttribute('data-open-game')));
+  });
+  if (heroPlay) heroPlay.addEventListener('click', () => openGame('orbit-rush'));
 
   window.addEventListener('popstate', () => {
     pushedByUs = false;

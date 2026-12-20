@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050611">
+  <meta name="description" content="霓虹弹球 NEON PINBALL —— ORBIT ARCADE 星环电玩 02 号机位，一款使用 three.js 打造的 3D 霓虹弹珠网页游戏。">
+  <title>霓虹弹球 NEON PINBALL · ORBIT ARCADE</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070a22'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%236df4ff'/%3E%3Cellipse cx='32' cy='32' rx='25' ry='9' fill='none' stroke='%23ff5cdb' stroke-width='3' transform='rotate(-28 32 32)'/%3E%3Ccircle cx='51' cy='19' r='3.5' fill='%23ffe77a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script src="./dist/game.js" defer></script>
+</head>
+<body>
+  <main id="app">
+    <canvas id="scene" aria-label="霓虹弹球 3D 弹珠台"></canvas>
+    <div class="ambient-vignette" aria-hidden="true"></div>
+
+    <div id="hud" class="hud">
+      <header class="hud-top">
+        <button class="brand glass" id="btn-exit" type="button" aria-label="返回游戏大厅" title="返回大厅">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" role="presentation">
+              <defs>
+                <linearGradient id="brand-core" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#a9fbff"/>
+                  <stop offset="0.55" stop-color="#55d9ff"/>
+                  <stop offset="1" stop-color="#8a6cff"/>
+                </linearGradient>
+              </defs>
+              <circle cx="32" cy="32" r="10.5" fill="url(#brand-core)"/>
+              <ellipse cx="32" cy="32" rx="26" ry="9.5" fill="none" stroke="#ff5ddb" stroke-width="2.4" transform="rotate(-28 32 32)"/>
+              <circle cx="53" cy="18" r="3.4" fill="#ffe680"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>NEON</strong>
+            <small>霓虹弹球</small>
+          </span>
+        </button>
+
+        <div class="score-panel glass" aria-live="polite">
+          <div class="score-eyebrow"><span>SCORE</span><i>得分</i></div>
+          <strong class="score-value" id="score-value">0000000</strong>
+          <div class="score-meta">
+            <span class="best-label">BEST <b id="best-value">0</b></span>
+            <span class="meta-separator" aria-hidden="true"></span>
+            <span class="ball-counter" aria-label="剩余球数">
+              <span class="ball-pips" id="ball-pips"><i></i><i></i><i></i></span>
+              <span id="ball-label">1 / 3</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn glass" id="btn-sound" type="button" aria-label="切换声音" title="声音 (M)">
+            <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button class="icon-btn glass" id="btn-pause" type="button" aria-label="暂停游戏" title="暂停 (P)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/>
+              <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <aside class="missions glass" aria-label="任务进度">
+        <div class="missions-title"><span>MISSION</span><i>任务</i></div>
+        <div class="mission-row" id="mission-neon">
+          <span class="mission-label">NEON 航道</span>
+          <span class="mission-dots" id="neon-dots" aria-label="NEON 航道点亮进度"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="mission-row" id="mission-targets">
+          <span class="mission-label">击落目标 <em id="target-count">0/4</em></span>
+          <span class="mission-bars" id="target-bars" aria-label="击落目标进度"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="mission-row mission-shield" id="mission-shield">
+          <span class="mission-label">回收护盾</span>
+          <span class="mission-value" id="shield-value">待发射</span>
+        </div>
+      </aside>
+
+      <div class="bottom-left">
+        <div class="multiplier glass" id="multiplier-badge">
+          <span>倍率</span><strong id="multiplier-value">×1</strong>
+        </div>
+        <div class="kick-status glass" id="kick-status">
+          <span class="kick-dot" aria-hidden="true"></span>
+          <span id="kick-text">左路弹射 就绪</span>
+        </div>
+      </div>
+
+      <div class="charge-panel glass" id="charge-panel">
+        <div class="charge-head"><span>发射蓄能 <i>LAUNCH POWER</i></span><b id="charge-value">0%</b></div>
+        <div class="charge-track"><div class="charge-fill" id="charge-fill"></div></div>
+        <div class="charge-hint" id="charge-hint">按住 空格 蓄力 · 松开点火</div>
+      </div>
+
+      <div class="desktop-hints" aria-label="键盘操作提示">
+        <span><kbd>A</kbd><kbd>←</kbd> 左挡板</span>
+        <span><kbd>D</kbd><kbd>→</kbd> 右挡板</span>
+        <span><kbd class="wide">SPACE</kbd> 发射</span>
+        <span><kbd>P</kbd> 暂停</span>
+      </div>
+
+      <button class="nudge-btn glass" id="btn-nudge" type="button" aria-label="轻推弹珠台" title="轻推 (N)">
+        <span class="nudge-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>轻推 <kbd>N</kbd></span>
+        <b id="nudge-count">×3</b>
+      </button>
+
+      <div class="touch-controls" aria-label="触屏操作">
+        <div class="touch-side">
+          <button class="touch-nudge glass" id="btn-nudge-touch" type="button">轻推 <b id="nudge-count-touch">×3</b></button>
+          <button class="touch-pad touch-left" id="touch-left" type="button" aria-label="左挡板">
+            <span class="pad-icon" aria-hidden="true">◀</span>
+            <span>左挡板</span>
+          </button>
+        </div>
+        <button class="touch-launch" id="touch-launch" type="button" aria-label="按住蓄力，松开发射">
+          <span class="launch-ring" aria-hidden="true"></span>
+          <span class="launch-label">发射</span>
+          <small>按住蓄力</small>
+        </button>
+        <div class="touch-side touch-side-right">
+          <button class="touch-pad touch-right" id="touch-right" type="button" aria-label="右挡板">
+            <span class="pad-icon" aria-hidden="true">▶</span>
+            <span>右挡板</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+      <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+    </div>
+
+    <section class="overlay" id="menu-overlay" aria-label="游戏开始">
+      <div class="menu-card">
+        <div class="menu-corner menu-corner-left" aria-hidden="true"></div>
+        <div class="menu-corner menu-corner-right" aria-hidden="true"></div>
+        <div class="menu-kicker"><span></span> ORBIT ARCADE · CABINET 02 <span></span></div>
+        <div class="menu-logo">
+          <div class="menu-orbit" aria-hidden="true">
+            <svg viewBox="0 0 180 180">
+              <defs>
+                <radialGradient id="menu-core" cx="38%" cy="32%" r="72%">
+                  <stop offset="0" stop-color="#f4feff"/>
+                  <stop offset="0.35" stop-color="#7ff2ff"/>
+                  <stop offset="0.75" stop-color="#5864ff"/>
+                  <stop offset="1" stop-color="#211b68"/>
+                </radialGradient>
+                <linearGradient id="menu-ring" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#5ff5ff"/>
+                  <stop offset="0.5" stop-color="#a68bff"/>
+                  <stop offset="1" stop-color="#ff5ddb"/>
+                </linearGradient>
+              </defs>
+              <circle cx="90" cy="90" r="35" fill="url(#menu-core)" opacity="0.95"/>
+              <ellipse cx="90" cy="90" rx="82" ry="27" fill="none" stroke="url(#menu-ring)" stroke-width="3.5" transform="rotate(-26 90 90)"/>
+              <ellipse cx="90" cy="90" rx="70" ry="21" fill="none" stroke="#7defff" stroke-opacity="0.32" stroke-width="1.5" transform="rotate(34 90 90)"/>
+              <circle cx="154" cy="53" r="7" fill="#ffe784"/>
+              <circle cx="24" cy="130" r="4" fill="#ff6fde"/>
+            </svg>
+          </div>
+          <h1 class="menu-word">NEON</h1>
+          <div class="menu-subtitle">霓虹弹球 <span>3D PINBALL</span></div>
+        </div>
+        <p class="menu-tagline">让银球穿越星环，用挡板点燃每一次碰撞。<br>三颗球，一场霓虹宇宙里的精准冒险。</p>
+        <div class="menu-features" aria-label="游戏特色">
+          <span><i class="feature-dot cyan"></i>3D 物理碰撞</span>
+          <span><i class="feature-dot pink"></i>连击灯光秀</span>
+          <span><i class="feature-dot gold"></i>合成霓虹音效</span>
+        </div>
+        <div class="menu-controls desktop-controls">
+          <div><span class="keys"><kbd>A</kbd><kbd>←</kbd></span><span>左挡板</span></div>
+          <div><span class="keys"><kbd>D</kbd><kbd>→</kbd></span><span>右挡板</span></div>
+          <div><span class="keys"><kbd class="wide">SPACE</kbd></span><span>按住蓄力 · 松开发射</span></div>
+        </div>
+        <div class="touch-note">触屏操作：左右按钮控制挡板，中间按钮按住蓄力、松开发射。</div>
+        <button class="btn-primary" id="btn-start" type="button">
+          <span class="btn-primary-glow" aria-hidden="true"></span>
+          <span class="btn-primary-copy"><strong>启动引擎</strong><small>START GAME</small></span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+        <div class="menu-footer">
+          <div class="menu-best">历史最高分 <b id="menu-best">0</b></div>
+          <button class="menu-exit" id="btn-exit-menu" type="button">← 返回大厅</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="pause-overlay" aria-label="游戏暂停">
+      <div class="dialog-card">
+        <div class="dialog-kicker">SYSTEM HOLD</div>
+        <h2>已暂停</h2>
+        <p>宇宙暂时静音，银球等你回来。</p>
+        <div class="dialog-actions">
+          <button class="btn-primary" id="btn-resume" type="button">
+            <span class="btn-primary-glow" aria-hidden="true"></span>
+            <span class="btn-primary-copy"><strong>继续游戏</strong><small>RESUME</small></span>
+          </button>
+          <button class="btn-ghost" id="btn-restart-pause" type="button">重新开始</button>
+          <button class="btn-ghost" id="btn-exit-pause" type="button">返回大厅</button>
+        </div>
+        <div class="dialog-hint">按 <kbd>P</kbd> 或 <kbd>ESC</kbd> 继续</div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="gameover-overlay" aria-label="本局结束">
+      <div class="dialog-card gameover-card">
+        <div class="dialog-kicker">FINAL TRANSMISSION</div>
+        <h2>本局结束</h2>
+        <div class="record-badge" id="record-badge">★ NEW RECORD · 新纪录</div>
+        <div class="final-score-label">最终得分 <span>FINAL SCORE</span></div>
+        <strong class="final-score" id="final-score">0</strong>
+        <div class="final-best">历史最高 <b id="final-best">0</b></div>
+        <div class="final-stats">
+          <div><span>最高倍率</span><strong id="final-multiplier">×1</strong></div>
+          <div><span>保险杠命中</span><strong id="final-bumpers">0</strong></div>
+          <div><span>击落目标</span><strong id="final-targets">0</strong></div>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn-primary" id="btn-again" type="button">
+            <span class="btn-primary-glow" aria-hidden="true"></span>
+            <span class="btn-primary-copy"><strong>再来一局</strong><small>PLAY AGAIN</small></span>
+          </button>
+          <button class="btn-ghost" id="btn-home" type="button">返回大厅</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="webgl-error" class="webgl-error" hidden>
+      <div class="dialog-card">
+        <div class="dialog-kicker">RENDER OFFLINE</div>
+        <h2>无法启动 3D 引擎</h2>
+        <p>请使用支持 WebGL 2 的现代浏览器（Chrome、Edge、Safari 或 Firefox），并确认已开启硬件加速后刷新页面。</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
