@@ -1064,17 +1064,18 @@ canvas {
 }
 
 .stack-live-card {
-  --live-accent: #ffc15c;
+  --live-accent: #e9c4a0;
 }
 
 .stack-live-card .btn-primary {
-  background: linear-gradient(135deg, #ffc45c, #ff9f2e);
-  color: #2a1806;
+  background: linear-gradient(135deg, #f1d2ae, #e3b389);
+  color: #3a2b22;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .stack-live-card .btn-play-icon {
-  background: #2a1806;
-  color: #ffc45c;
+  background: #3a2b22;
+  color: #f1d2ae;
 }
 
 .live-card:hover {

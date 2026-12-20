@@ -35,16 +35,18 @@ const HALF_CYCLE_STEP = 0.018;
 const BEST_KEY = 'orbit-arcade.sky-stack.best';
 const MUTE_KEY = 'orbit-arcade.muted';
 
+// Soft, low-saturation pastels inspired by Monument Valley's sun-washed
+// architecture: terracotta, sand, dusty rose, lavender, muted teal and sage.
 const PALETTE = [
-  0xffb23e, 0xff8a4c, 0xff6b6b, 0xff5a9e, 0xc06bff,
-  0x7b7cff, 0x54c8ff, 0x4fe3c1, 0xd7ff45, 0xffd166,
+  0xd08565, 0xe0a583, 0xd48e91, 0xbb8fa9, 0x9a88c0,
+  0x7f97c4, 0x6fa6b3, 0x83b3a1, 0xb0bd8a, 0xe0c184,
 ];
 
 const SKY_STOPS = [
-  { at: 0.0, bottom: 0x4a2d86, mid: 0xd8558f, warm: 0xffb877, top: 0x3a5fbb },
-  { at: 0.35, bottom: 0x362a76, mid: 0xb0438c, warm: 0xff8a6e, top: 0x2b3a8e },
-  { at: 0.7, bottom: 0x1c1a54, mid: 0x6d3e93, warm: 0xc46c8e, top: 0x141d5c },
-  { at: 1.0, bottom: 0x060925, mid: 0x1b2456, warm: 0x3d3d80, top: 0x050623 },
+  { at: 0.0, bottom: 0x6b8fb0, mid: 0x93bcc6, warm: 0xf2c7a3, top: 0xe6a79c },
+  { at: 0.35, bottom: 0x647fa6, mid: 0xa39bc8, warm: 0xefc0a8, top: 0xd69a9a },
+  { at: 0.7, bottom: 0x465680, mid: 0x7a76a4, warm: 0xb7859b, top: 0x666293 },
+  { at: 1.0, bottom: 0x252f4d, mid: 0x3b466c, warm: 0x5b5f85, top: 0x2f3961 },
 ].map((stop) => ({
   at: stop.at,
   top: new THREE.Color(stop.top),
@@ -152,14 +154,14 @@ let skyTop = new THREE.Color();
 let skyMid = new THREE.Color();
 let skyWarm = new THREE.Color();
 let skyBottom = new THREE.Color();
-const sunWarm = new THREE.Color(0xfff0c4);
-const sunSet = new THREE.Color(0xff9b7c);
-const hemiDay = new THREE.Color(0xd6e6ff);
-const hemiNight = new THREE.Color(0x6a7bd6);
-const groundDay = new THREE.Color(0x6a4a5e);
-const groundNight = new THREE.Color(0x1b2048);
-const lightWarm = new THREE.Color(0xffe4bc);
-const lightNight = new THREE.Color(0x9db4ff);
+const sunWarm = new THREE.Color(0xf7e8d4);
+const sunSet = new THREE.Color(0xecc5b1);
+const hemiDay = new THREE.Color(0xe4eaf2);
+const hemiNight = new THREE.Color(0x8a92b4);
+const groundDay = new THREE.Color(0x8d7f89);
+const groundNight = new THREE.Color(0x2b3150);
+const lightWarm = new THREE.Color(0xfff0e0);
+const lightNight = new THREE.Color(0xb1bbd6);
 
 const cam = {
   target: new THREE.Vector3(0, 4, 0),
@@ -388,10 +390,10 @@ function getMaterial(color) {
       color,
       new THREE.MeshStandardMaterial({
         color,
-        roughness: 0.48,
-        metalness: 0.14,
+        roughness: 0.62,
+        metalness: 0.06,
         emissive: color,
-        emissiveIntensity: 0.16,
+        emissiveIntensity: 0.05,
       })
     );
   }
@@ -420,29 +422,29 @@ function initScene() {
     powerPreference: 'high-performance',
     stencil: false,
   });
-  renderer.setClearColor(0x1b2450, 1);
+  renderer.setClearColor(0x8fa7ba, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xffb07e, 36, 160);
+  scene.fog = new THREE.Fog(0xd8c2b4, 40, 170);
   camera = new THREE.PerspectiveCamera(40, 1, 0.1, 900);
 
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.45, 0.86);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.1, 0.3, 0.95);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
   /* sky dome ---------------------------------------------------------------- */
   skyUniforms = {
-    uTop: { value: new THREE.Color(0x3a5fbb) },
-    uWarm: { value: new THREE.Color(0xffb877) },
-    uMid: { value: new THREE.Color(0xd8558f) },
-    uBottom: { value: new THREE.Color(0x4a2d86) },
+    uTop: { value: new THREE.Color(0xe6a79c) },
+    uWarm: { value: new THREE.Color(0xf2c7a3) },
+    uMid: { value: new THREE.Color(0x93bcc6) },
+    uBottom: { value: new THREE.Color(0x6b8fb0) },
   };
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyUniforms,
@@ -468,9 +470,9 @@ function initScene() {
         // The camera looks down at the tower, so the gradient is tuned for the
         // visible elevation band (h ≈ -0.9 … -0.3): deep violet below, rose,
         // sunset orange near the top edge, blue above the horizon.
-        vec3 c = mix(uBottom, uMid, smoothstep(-0.92, -0.56, h));
-        c = mix(c, uWarm, smoothstep(-0.58, -0.28, h));
-        c = mix(c, uTop, smoothstep(-0.08, 0.42, h));
+        vec3 c = mix(uBottom, uMid, smoothstep(-0.88, -0.62, h));
+        c = mix(c, uWarm, smoothstep(-0.66, -0.46, h));
+        c = mix(c, uTop, smoothstep(-0.44, -0.28, h));
         gl_FragColor = vec4(c, 1.0);
       }
     `,
@@ -481,10 +483,10 @@ function initScene() {
   scene.add(skyDome);
 
   /* lights ------------------------------------------------------------------ */
-  hemiLight = new THREE.HemisphereLight(0xd6e6ff, 0x6a4a5e, 0.9);
+  hemiLight = new THREE.HemisphereLight(0xe9edf4, 0x9a8b93, 1.15);
   scene.add(hemiLight);
 
-  sunLight = new THREE.DirectionalLight(0xffe4bc, 2.1);
+  sunLight = new THREE.DirectionalLight(0xfff0e0, 1.95);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.left = -8;
@@ -502,22 +504,22 @@ function initScene() {
   const glowTex = makeGlowTexture();
   sunSphere = new THREE.Mesh(
     new THREE.SphereGeometry(4.6, 28, 18),
-    new THREE.MeshBasicMaterial({ color: 0xfff0c4, fog: false, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: 0xf7e8d4, fog: false, toneMapped: false })
   );
   scene.add(sunSphere);
   sunGlow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTex,
-      color: 0xffd9a0,
+      color: 0xf3ddc6,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.3,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       fog: false,
       toneMapped: false,
     })
   );
-  sunGlow.scale.set(42, 42, 1);
+  sunGlow.scale.set(34, 34, 1);
   scene.add(sunGlow);
 
   /* stars ------------------------------------------------------------------- */
@@ -538,7 +540,7 @@ function initScene() {
     starGeo,
     new THREE.PointsMaterial({
       color: 0xffffff,
-      size: 1.9,
+      size: 1.6,
       sizeAttenuation: true,
       transparent: true,
       opacity: 0,
@@ -559,9 +561,9 @@ function initScene() {
     const sprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: cloudTex,
-        color: 0xfff2e2,
+        color: 0xfbf1e6,
         transparent: true,
-        opacity: rand(0.34, 0.72),
+        opacity: rand(0.26, 0.56),
         depthWrite: false,
         fog: true,
       })
@@ -582,17 +584,17 @@ function initScene() {
   scene.add(towerGroup, previewGroup, baseGroup);
 
   /* base platform ----------------------------------------------------------- */
-  const baseMat = new THREE.MeshStandardMaterial({ color: 0x1c2350, roughness: 0.55, metalness: 0.25 });
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x55617c, roughness: 0.62, metalness: 0.08 });
   const baseMesh = new THREE.Mesh(new RoundedBoxGeometry(BASE_SIZE, 0.52, BASE_SIZE, 3, 0.12), baseMat);
   baseMesh.position.y = -0.26;
   baseMesh.receiveShadow = true;
   baseGroup.add(baseMesh);
   const trimMat = new THREE.MeshStandardMaterial({
-    color: 0xffb23e,
-    emissive: 0xff9a2e,
-    emissiveIntensity: 1.15,
-    roughness: 0.4,
-    metalness: 0.2,
+    color: 0xe6c5a0,
+    emissive: 0x7d6650,
+    emissiveIntensity: 0.25,
+    roughness: 0.55,
+    metalness: 0.1,
   });
   const trim = new THREE.Mesh(new RoundedBoxGeometry(BASE_SIZE + 0.16, 0.1, BASE_SIZE + 0.16, 2, 0.04), trimMat);
   trim.position.y = -0.055;
@@ -600,9 +602,9 @@ function initScene() {
 
   /* aim marker (thin glowing strip across the top of the tower) ------------- */
   const markerMat = new THREE.MeshBasicMaterial({
-    color: 0xfff3d4,
+    color: 0xfff2df,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.5,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false,
@@ -851,7 +853,7 @@ function spawnRing(x, y, z, colorHex, size = 1) {
   const material = new THREE.MeshBasicMaterial({
     color: colorHex,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.62,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -879,7 +881,7 @@ function updateRings(dt) {
     }
     const scale = lerp(0.9, 4.6 * r.size, 1 - Math.pow(1 - k, 2.2));
     r.mesh.scale.setScalar(scale);
-    r.mesh.material.opacity = 0.9 * (1 - k);
+    r.mesh.material.opacity = 0.62 * (1 - k);
   }
 }
 
@@ -1194,8 +1196,8 @@ function dropBlock() {
     shake = Math.max(shake, 0.055);
   } else {
     audio.perfect(streak);
-    spawnRing(top.x, top.y, top.z, recovered ? 0x9ef5ff : 0xffd66b, 1.0 + Math.min(streak, 8) * 0.03);
-    burst({ x: top.x, y: top.y + 0.1, z: top.z }, 0xffd66b, 12, {
+    spawnRing(top.x, top.y, top.z, recovered ? 0xa8d3d6 : 0xf1d8b5, 1.0 + Math.min(streak, 8) * 0.03);
+    burst({ x: top.x, y: top.y + 0.1, z: top.z }, 0xf0d7b3, 12, {
       speed: 3.4,
       life: 0.55,
       size: 0.42,
@@ -1340,7 +1342,7 @@ function updateSky(dt) {
   skyUniforms.uBottom.value.copy(skyBottom);
   if (scene.fog) scene.fog.color.copy(skyMid);
 
-  const starOpacity = smoothstep(0.3, 0.9, skyF) * 0.9;
+  const starOpacity = smoothstep(0.3, 0.9, skyF) * 0.7;
   starPoints.material.opacity = starOpacity;
   starPoints.visible = starOpacity > 0.01;
 
@@ -1355,12 +1357,12 @@ function updateSky(dt) {
   sunGlow.position.set(sunX, sunY, sunZ);
   sunSphere.material.color.copy(sunWarm).lerp(sunSet, skyF);
   sunGlow.material.color.copy(sunWarm).lerp(sunSet, skyF);
-  sunGlow.material.opacity = lerp(0.6, 0.28, skyF);
+  sunGlow.material.opacity = lerp(0.3, 0.16, skyF);
 
   hemiLight.color.copy(hemiDay).lerp(hemiNight, skyF);
   hemiLight.groundColor.copy(groundDay).lerp(groundNight, skyF);
   sunLight.color.copy(lightWarm).lerp(lightNight, skyF);
-  sunLight.intensity = lerp(2.1, 1.45, skyF);
+  sunLight.intensity = lerp(1.95, 1.3, skyF);
 
   const focus = mode === 'ready' && previewTop ? previewTop : top;
   sunLight.position.set(focus.x + 7, focus.y + 13, focus.z + 8);
@@ -1400,9 +1402,9 @@ function tick(dt) {
   cloudGroup.rotation.y += dt * 0.0035;
 
   if (moving && moving.mesh) {
-    moving.mesh.material.emissiveIntensity = 0.3 + Math.sin(elapsed * 5.4) * 0.14;
+    moving.mesh.material.emissiveIntensity = 0.07 + Math.sin(elapsed * 5.4) * 0.03;
   }
-  if (marker) marker.material.opacity = 0.62 + Math.sin(elapsed * 4.2) * 0.2;
+  if (marker) marker.material.opacity = 0.42 + Math.sin(elapsed * 4.2) * 0.12;
 
   if (mode === 'playing') updateHUD();
 }
@@ -1531,7 +1533,7 @@ function resize() {
   camera.aspect = width / Math.max(1, height);
   camera.updateProjectionMatrix();
   if (bloomPass) {
-    bloomPass.strength = width < 760 ? 0.28 : 0.34;
+    bloomPass.strength = width < 760 ? 0.08 : 0.1;
   }
   cam.dist = desiredCameraDist();
   updateCamera(0, true);
