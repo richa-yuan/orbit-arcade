@@ -35,10 +35,10 @@ function makeStageBackdropTexture() {
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
   const gradient = ctx.createRadialGradient(256, 218, 10, 256, 256, 380);
-  gradient.addColorStop(0, '#0d1b35');
-  gradient.addColorStop(0.42, '#081224');
-  gradient.addColorStop(0.78, '#050a15');
-  gradient.addColorStop(1, '#04060e');
+  gradient.addColorStop(0, '#1b3027');
+  gradient.addColorStop(0.42, '#10201a');
+  gradient.addColorStop(0.78, '#0a120f');
+  gradient.addColorStop(1, '#060a08');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 512, 512);
   const tex = new THREE.CanvasTexture(canvas);
@@ -57,7 +57,7 @@ function createHeroStage(canvas, wrap) {
     powerPreference: 'high-performance',
     stencil: false,
   });
-  renderer.setClearColor(0x070c19, 1);
+  renderer.setClearColor(0x0a0f0c, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
@@ -72,29 +72,29 @@ function createHeroStage(canvas, wrap) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const room = new RoomEnvironment();
     scene.environment = pmrem.fromScene(room, 0.04).texture;
-    scene.environmentIntensity = 0.4;
+    scene.environmentIntensity = 0.5;
     pmrem.dispose();
   } catch {
     /* optional */
   }
 
-  scene.add(new THREE.HemisphereLight(0x8bd9ff, 0x1b1233, 0.8));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+  scene.add(new THREE.HemisphereLight(0xb6d6c6, 0x232a24, 1.0));
+  const keyLight = new THREE.DirectionalLight(0xfff4e2, 1.5);
   keyLight.position.set(4, 6, 6);
   scene.add(keyLight);
-  const limeLight = new THREE.PointLight(0xd7ff45, 6, 12, 2);
-  limeLight.position.set(0, 1.2, 2.5);
-  scene.add(limeLight);
-  const cyanLight = new THREE.PointLight(0x69e7ff, 7, 12, 2);
-  cyanLight.position.set(-3.2, 0.2, 3);
-  scene.add(cyanLight);
-  const coralLight = new THREE.PointLight(0xff6b4a, 5, 12, 2);
-  coralLight.position.set(3.4, -0.8, 1.6);
-  scene.add(coralLight);
+  const brassLight = new THREE.PointLight(0xe0b974, 8, 12, 2);
+  brassLight.position.set(0, 1.2, 2.5);
+  scene.add(brassLight);
+  const celadonLight = new THREE.PointLight(0xaad2c1, 9, 12, 2);
+  celadonLight.position.set(-3.2, 0.2, 3);
+  scene.add(celadonLight);
+  const terracottaLight = new THREE.PointLight(0xdc9b78, 6, 12, 2);
+  terracottaLight.position.set(3.4, -0.8, 1.6);
+  scene.add(terracottaLight);
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.22, 0.9);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.28, 0.82);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -107,7 +107,7 @@ function createHeroStage(canvas, wrap) {
   const starPositions = new Float32Array(220 * 3);
   const starColors = new Float32Array(220 * 3);
   const starColor = new THREE.Color();
-  const starPalette = [0xffffff, 0xbfe9ff, 0xd7ff45, 0xffc6df, 0xbda9ff];
+  const starPalette = [0xffffff, 0xdce7dc, 0xd8b678, 0xe4cbc4, 0xc2b5d9];
   for (let i = 0; i < 220; i++) {
     starPositions[i * 3] = (Math.random() - 0.5) * 17;
     starPositions[i * 3 + 1] = (Math.random() - 0.5) * 12;
@@ -144,9 +144,9 @@ function createHeroStage(canvas, wrap) {
   const core = new THREE.Mesh(
     coreGeometry,
     new THREE.MeshStandardMaterial({
-      color: 0xbfd93b,
-      emissive: 0x435c00,
-      emissiveIntensity: 0.45,
+      color: 0xdfb771,
+      emissive: 0x6b4f20,
+      emissiveIntensity: 0.6,
       metalness: 0.5,
       roughness: 0.28,
       flatShading: true,
@@ -168,9 +168,9 @@ function createHeroStage(canvas, wrap) {
   const coreGlow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTexture,
-      color: 0x263311,
+      color: 0x4a381c,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.2,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       depthTest: true,
@@ -182,16 +182,16 @@ function createHeroStage(canvas, wrap) {
   sculpture.add(coreGlow);
 
   /* orbit rings ------------------------------------------------------------ */
-  const limeMat = new THREE.MeshBasicMaterial({ color: bright(0xd7ff45, 1.35) });
-  const cyanMat = new THREE.MeshBasicMaterial({ color: bright(0x69e7ff, 1.35) });
+  const brassMat = new THREE.MeshBasicMaterial({ color: bright(0xe0b974, 1.45) });
+  const celadonMat = new THREE.MeshBasicMaterial({ color: bright(0xaad2c1, 1.45) });
   const whiteMat = new THREE.MeshBasicMaterial({
-    color: bright(0xf4efe4, 0.72),
+    color: bright(0xf1e9d9, 0.8),
     transparent: true,
     opacity: 0.3,
   });
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.045, 12, 140), limeMat);
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.045, 12, 140), brassMat);
   ring1.rotation.set(1.18, 0.25, 0.35);
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.82, 0.03, 10, 150), cyanMat);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.82, 0.03, 10, 150), celadonMat);
   ring2.rotation.set(1.02, -0.15, -0.55);
   const ring3 = new THREE.Mesh(new THREE.TorusGeometry(3.36, 0.016, 8, 160), whiteMat);
   ring3.rotation.set(1.27, 0.45, 0.15);
@@ -203,7 +203,7 @@ function createHeroStage(canvas, wrap) {
   const pixelSpin = new THREE.Group();
   pixelTilt.add(pixelSpin);
   sculpture.add(pixelTilt);
-  const pixelColors = [0xd7ff45, 0x69e7ff, 0xff6b4a, 0xf4efe4, 0xa991ff];
+  const pixelColors = [0xe0b974, 0xaad2c1, 0xd79a78, 0xf1e9d9, 0xb6a8d2];
   const pixelMats = pixelColors.map((hex) => new THREE.MeshBasicMaterial({ color: bright(hex, 1.15) }));
   const pixelGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
   for (let i = 0; i < 30; i++) {
@@ -220,7 +220,7 @@ function createHeroStage(canvas, wrap) {
   sculpture.add(platform);
 
   const platformMat = new THREE.MeshStandardMaterial({
-    color: 0x0f182c,
+    color: 0x1f2c24,
     metalness: 0.82,
     roughness: 0.32,
   });
@@ -228,18 +228,18 @@ function createHeroStage(canvas, wrap) {
   base.position.y = 0;
   const topDisc = new THREE.Mesh(
     new THREE.CylinderGeometry(2.88, 2.88, 0.06, 56),
-    new THREE.MeshStandardMaterial({ color: 0x0a1325, metalness: 0.86, roughness: 0.22 })
+    new THREE.MeshStandardMaterial({ color: 0x16211b, metalness: 0.86, roughness: 0.22 })
   );
   topDisc.position.y = 0.17;
   platform.add(base, topDisc);
 
-  const platformRim = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.034, 8, 120), limeMat);
+  const platformRim = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.034, 8, 120), brassMat);
   platformRim.rotation.x = Math.PI / 2;
   platformRim.position.y = 0.21;
   platform.add(platformRim);
   const platformInner = new THREE.Mesh(
     new THREE.TorusGeometry(2.22, 0.018, 8, 110),
-    new THREE.MeshBasicMaterial({ color: bright(0x69e7ff, 1.15), transparent: true, opacity: 0.78 })
+    new THREE.MeshBasicMaterial({ color: bright(0xaad2c1, 1.25), transparent: true, opacity: 0.78 })
   );
   platformInner.rotation.x = Math.PI / 2;
   platformInner.position.y = 0.21;
@@ -249,7 +249,7 @@ function createHeroStage(canvas, wrap) {
   tickRing.position.y = 0.215;
   platform.add(tickRing);
   const tickGeo = new THREE.BoxGeometry(0.035, 0.022, 0.22);
-  const tickMat = new THREE.MeshBasicMaterial({ color: bright(0x69e7ff, 0.95) });
+  const tickMat = new THREE.MeshBasicMaterial({ color: bright(0xaad2c1, 1.05) });
   for (let i = 0; i < 28; i++) {
     const angle = (i / 28) * TAU;
     const tick = new THREE.Mesh(tickGeo, tickMat);
@@ -262,9 +262,9 @@ function createHeroStage(canvas, wrap) {
     new THREE.CircleGeometry(3.8, 48),
     new THREE.MeshBasicMaterial({
       map: glowTexture,
-      color: 0x1d4652,
+      color: 0x3a4f42,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.18,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -285,9 +285,9 @@ function createHeroStage(canvas, wrap) {
   miniShip.position.set(2.86, 0, 0);
   shipRotor.add(miniShip);
 
-  const miniHull = new THREE.MeshStandardMaterial({ color: 0xf1f4fb, metalness: 0.8, roughness: 0.22 });
-  const miniDark = new THREE.MeshStandardMaterial({ color: 0x17223a, metalness: 0.82, roughness: 0.28 });
-  const miniAccent = new THREE.MeshBasicMaterial({ color: bright(0x69e7ff, 1.7) });
+  const miniHull = new THREE.MeshStandardMaterial({ color: 0xf2ebdc, metalness: 0.8, roughness: 0.22 });
+  const miniDark = new THREE.MeshStandardMaterial({ color: 0x24352b, metalness: 0.82, roughness: 0.28 });
+  const miniAccent = new THREE.MeshBasicMaterial({ color: bright(0xaad2c1, 1.8) });
   {
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.42, 4, 8), miniHull);
     body.rotation.x = Math.PI / 2;
@@ -322,11 +322,11 @@ function createHeroStage(canvas, wrap) {
 
   /* floating little shapes -------------------------------------------------- */
   const floaterDefs = [
-    { geo: new THREE.IcosahedronGeometry(0.21, 0), color: 0xff6b4a, radius: 3.7, speed: 0.28, phase: 0.4, baseY: 0.7, amp: 0.42, rotSpeed: 1.05 },
-    { geo: new THREE.BoxGeometry(0.25, 0.25, 0.25), color: 0x69e7ff, radius: 3.86, speed: -0.22, phase: 2.1, baseY: -0.55, amp: 0.32, rotSpeed: 0.72 },
-    { geo: new THREE.OctahedronGeometry(0.19, 0), color: 0xd7ff45, radius: 3.58, speed: 0.34, phase: 4.0, baseY: 1.25, amp: 0.3, rotSpeed: 1.25 },
-    { geo: new THREE.BoxGeometry(0.17, 0.17, 0.17), color: 0xa991ff, radius: 3.8, speed: 0.18, phase: 5.2, baseY: -1.0, amp: 0.36, rotSpeed: 0.88 },
-    { geo: new THREE.TetrahedronGeometry(0.22, 0), color: 0xf4efe4, radius: 3.66, speed: -0.3, phase: 1.15, baseY: 0.2, amp: 0.5, rotSpeed: 1.4 },
+    { geo: new THREE.IcosahedronGeometry(0.21, 0), color: 0xd79a78, radius: 3.7, speed: 0.28, phase: 0.4, baseY: 0.7, amp: 0.42, rotSpeed: 1.05 },
+    { geo: new THREE.BoxGeometry(0.25, 0.25, 0.25), color: 0xaad2c1, radius: 3.86, speed: -0.22, phase: 2.1, baseY: -0.55, amp: 0.32, rotSpeed: 0.72 },
+    { geo: new THREE.OctahedronGeometry(0.19, 0), color: 0xe0b974, radius: 3.58, speed: 0.34, phase: 4.0, baseY: 1.25, amp: 0.3, rotSpeed: 1.25 },
+    { geo: new THREE.BoxGeometry(0.17, 0.17, 0.17), color: 0xb6a8d2, radius: 3.8, speed: 0.18, phase: 5.2, baseY: -1.0, amp: 0.36, rotSpeed: 0.88 },
+    { geo: new THREE.TetrahedronGeometry(0.22, 0), color: 0xf1e9d9, radius: 3.66, speed: -0.3, phase: 1.15, baseY: 0.2, amp: 0.5, rotSpeed: 1.4 },
   ];
   const floaters = floaterDefs.map((def) => {
     const mesh = new THREE.Mesh(
@@ -460,9 +460,9 @@ function createHeroStage(canvas, wrap) {
     }
 
     starPoints.rotation.y += dt * 0.012 * motion;
-    limeLight.intensity = 6 + Math.sin(t * 1.7) * 1.2;
-    cyanLight.intensity = 7 + Math.sin(t * 1.3 + 1.1) * 1.2;
-    coralLight.intensity = 5 + Math.sin(t * 1.1 + 2.4) * 1.0;
+    brassLight.intensity = 6 + Math.sin(t * 1.7) * 1.2;
+    celadonLight.intensity = 7 + Math.sin(t * 1.3 + 1.1) * 1.2;
+    terracottaLight.intensity = 5 + Math.sin(t * 1.1 + 2.4) * 1.0;
   }
 
   function frame(now) {
