@@ -4,7 +4,7 @@
 
 **在线试玩：<https://richa-yuan.github.io/orbit-arcade/>**
 
-**五款完整可玩的游戏** 全部通电：3D 三轨跑酷 **《星环疾驰 ORBIT RUSH》**、3D 霓虹弹珠 **《霓虹弹球 NEON PINBALL》**、3D 堆叠 **《叠叠高塔 SKY STACK》**、3D 反应 **《超维穿门 HYPER GATE》** 与 3D 着陆 **《月面着陆 LUNA LANDER》**。无需下载、无需登录、没有外部素材请求。
+**五款完整可玩的游戏** 全部通电。首页现在把 3D 着陆 **《月面着陆 LUNA LANDER》** 放在第一张主推大卡与首屏「立即开玩」入口；其余四款是 3D 三轨跑酷 **《星环疾驰 ORBIT RUSH》**、3D 霓虹弹珠 **《霓虹弹球 NEON PINBALL》**、3D 堆叠 **《叠叠高塔 SKY STACK》** 与 3D 反应 **《超维穿门 HYPER GATE》**。无需下载、无需登录、没有外部素材请求。
 
 ![ORBIT ARCADE 桌面端大厅](./preview/desktop-hub.jpg)
 
@@ -16,9 +16,9 @@
 | 02 | **霓虹弹球** NEON PINBALL | 3D 弹珠 | **现已上线** | 三颗银球、两块挡板、保险杠、落靶、航道与旋转星门。 |
 | 03 | **叠叠高塔** SKY STACK | 3D 堆叠 | **现已上线** | 看准节奏，把滑动的方块码到云上；完美连击可回补宽度。 |
 | 04 | **超维穿门** HYPER GATE | 3D 反应 | **现已上线** | 转动光环，对准每道星门旋转的缺口；完美穿过可累积连击。 |
-| 05 | **月面着陆** LUNA LANDER | 3D 着陆 | **现已上线** | 管好燃料和姿态，在月面上找一个不硌脚的落点，轻轻落下。 |
+| 05 | **月面着陆** LUNA LANDER | 3D 着陆 | **现已上线 · 首页主推** | 管好燃料和姿态，在月面上找一个不硌脚的落点，轻轻落下。 |
 
-五台街机全部可以直接开玩；后两款也沿用大厅的通用 iframe 加载器与本地最高分存储。
+五台街机全部可以直接开玩；后两款也沿用大厅的通用 iframe 加载器与本地最高分存储。首页游戏阵容的第一张主推大卡与首屏「立即开玩」按钮都指向《月面着陆》。
 
 ![ORBIT ARCADE 游戏阵容](./preview/desktop-games.jpg)
 
@@ -166,7 +166,7 @@
 - **Web Audio 合成**：穿门、完美、连击升级、碰撞、里程碑与结算音效，以及一段低频氛围音都由 Web Audio 即时合成，没有音频文件。
 - **无障碍与嵌入**：`aria-live` 播报、暂停/结算焦点转移、`prefers-reduced-motion` 降级；键盘与触屏都能完成全部操作。大厅通过通用 iframe 加载器加载 `gate/index.html`，退出时移除 iframe；也可单独打开 `gate/index.html` 运行（`file://` 亦可）。
 
-## 05 · 月面着陆 LUNA LANDER
+## 05 · 月面着陆 LUNA LANDER（首页主推）
 
 ![月面着陆游戏画面](./preview/desktop-lander.jpg)
 
@@ -238,7 +238,7 @@ npm run build
 ## 测试
 
 ```bash
-npm test             # 五套都跑：大厅 135 项 + 弹珠 47 项 + 高塔 80 项 + 穿门 72 项 + 着陆 81 项 = 415 项
+npm test             # 五套都跑：大厅 139 项 + 弹珠 47 项 + 高塔 80 项 + 穿门 72 项 + 着陆 81 项 = 419 项
 npm run test:hub     # 只跑大厅 + 星环疾驰 + iframe 集成（scripts/smoke-test.mjs）
 npm run test:pinball # 只跑霓虹弹球（scripts/pinball-test.mjs）
 npm run test:stack   # 只跑叠叠高塔（scripts/stack-test.mjs）
@@ -248,9 +248,10 @@ npm run test:lander  # 只跑月面着陆（scripts/lander-test.mjs）
 
 五套测试都会在内存里启动静态服务器，用 Playwright 驱动本机 Chrome（找不到时会尝试常见 Chromium 路径，也可通过 `CHROME_PATH` 指定）。
 
-**`scripts/smoke-test.mjs`（135 项断言）覆盖：**
+**`scripts/smoke-test.mjs`（139 项断言）覆盖：**
 
 - 大厅、五张已上线卡片、五张封面图与 Three.js 主视觉；
+- 首页第一张卡片为《月面着陆》主推大卡（`live-featured`），首屏「立即开玩」按钮打开《月面着陆》iframe、浏览器后退回大厅并移除 iframe；
 - 进入星环疾驰、退出按钮、浏览器前进/后退与深链 `#/play/orbit-rush`；
 - 通过卡片进入《霓虹弹球》iframe、键盘焦点、Enter 开始、Space 蓄力发射并得分、退出按钮 postMessage 回大厅、iframe 卸载、浏览器后退与深链 `#/play/neon-pinball`；
 - 通过卡片进入《叠叠高塔》iframe、加载文案切换、Enter 开始、Space 落下第一块、退出回大厅、iframe 卸载与深链 `#/play/sky-stack`；
@@ -298,7 +299,7 @@ npm run test:lander  # 只跑月面着陆（scripts/lander-test.mjs）
 - 实时循环、Space 推进与 A/D 旋转、触屏按钮与 320px 小屏；
 - `file://` 直接打开。
 
-当前结果：**大厅 135 / 135 + 霓虹弹球 47 / 47 + 叠叠高塔 80 / 80 + 超维穿门 72 / 72 + 月面着陆 81 / 81 = 415 / 415 全部通过**。
+当前结果：**大厅 139 / 139 + 霓虹弹球 47 / 47 + 叠叠高塔 80 / 80 + 超维穿门 72 / 72 + 月面着陆 81 / 81 = 419 / 419 全部通过**。
 
 ## 项目结构
 
@@ -377,7 +378,7 @@ orbit-arcade/
 
 ```bash
 npm run build                  # 改了 src/、四款嵌入式游戏的 src/ 或 index.html 后，先更新构建产物
-npm test                       # 可选：跑一遍 415 项端到端检查
+npm test                       # 可选：跑一遍 419 项端到端检查
 git add -A && git commit -m "Update game"
 git push                       # 推送后 GitHub Pages 自动发布
 ```

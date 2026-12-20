@@ -177,12 +177,25 @@ try {
     (await hub.locator('.hero-stats dt').allTextContents()).slice(0, 2).join('/') === '05/00',
     'hero stats show five live cabinets and zero placeholders'
   );
+  assert(
+    (await hub.locator('.live-card').first().getAttribute('aria-labelledby')) === 'live-lander-title' &&
+      (await hub.locator('.live-card').first().evaluate((card) => card.classList.contains('live-featured'))),
+    'LUNA LANDER is the first and featured cabinet on the homepage'
+  );
+  assert((await hub.locator('#hero-play').textContent()).includes('月面着陆'), 'hero play button points at LUNA LANDER');
 
   await hub.click('#hero-play');
-  await waitState(hub, 'ready');
+  await hub.waitForFunction(() => location.hash === '#/play/luna-lander', null, { timeout: 4000 });
+  const heroLanderFrame = await waitForGameFrame(hub, 'lander', '__LANDER_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
+  assert(
+    (await heroLanderFrame.evaluate(() => window.__LANDER_DEBUG__.getState().mode)) === 'ready',
+    'hero play button opens LUNA LANDER inside the iframe'
+  );
   await hub.goBack();
   await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 4000 });
-  assert((await getState(hub)).active === false, 'browser back from the game returns to the hub');
+  assert((await getState(hub)).active === false, 'browser back from the featured lander returns to the hub');
+  assert((await hub.evaluate(() => document.getElementById('lander-frame'))) === null, 'lander iframe is removed after browser back');
 
   // ---- Cabinet 02: NEON PINBALL embedded via iframe ----
   await hub.click('#pinball-play');
@@ -492,7 +505,7 @@ try {
   await game.waitForFunction(() => !!window.__ORBIT_DEBUG__, null, { timeout: 10000 });
   s = await getState(game);
   assert(s.best === bestBeforeExit, 'best score survives a full page reload');
-  await game.click('#hero-play');
+  await game.click('#card-play');
   await waitState(game, 'ready');
   assert((await game.locator('#start-best').textContent()) === pad6(bestBeforeExit), 'start overlay shows the persisted best score');
   assert(gameErrors.length === 0, `no runtime errors during the rule tests (${gameErrors.length})`);
@@ -573,7 +586,7 @@ try {
   );
   assert((await mobile.locator('.live-card').count()) === 5, 'mobile hub lists all five cabinets as live');
 
-  await mobile.tap('#hero-play');
+  await mobile.tap('#card-play');
   await waitState(mobile, 'ready');
   assert(await mobile.evaluate(() => document.body.classList.contains('touch-device')), 'touch-device mode is detected on mobile');
   assert(

@@ -706,7 +706,7 @@ export function initHub({ game }) {
   document.querySelectorAll('[data-open-game]').forEach((button) => {
     button.addEventListener('click', () => openGame(button.getAttribute('data-open-game')));
   });
-  if (heroPlay) heroPlay.addEventListener('click', () => openGame('orbit-rush'));
+  if (heroPlay) heroPlay.addEventListener('click', () => openGame('luna-lander'));
 
   window.addEventListener('popstate', () => {
     pushedByUs = false;
