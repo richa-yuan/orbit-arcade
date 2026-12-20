@@ -1,7 +1,7 @@
 /**
  * End-to-end smoke test for ORBIT ARCADE.
  * Serves the static build from memory, drives it in headless Chrome and checks:
- * hub + 4 pixel placeholders, routing, all game rules, persistence, real-time
+ * hub + five live cabinets, routing, all game rules, persistence, real-time
  * input, touch controls, responsive layout and file:// loading.
  */
 import http from 'node:http';
@@ -129,7 +129,7 @@ const browser = await chromium.launch({
 
 try {
   /* ====================================================================== */
-  console.log('\n[1/6] Hub, pixel placeholders, dialog & routing');
+  console.log('\n[1/6] Hub, five live cabinets, routing & embedded games');
   const hubContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const hub = await hubContext.newPage();
   const hubErrors = [];
@@ -146,8 +146,8 @@ try {
   assert(await hub.locator('#hub-view').isVisible(), 'hub view is visible at boot');
   assert(await hub.locator('#game-view').isHidden(), 'game view is hidden at boot');
   assert((await hub.locator('.game-card').count()) === 5, 'hub renders exactly five game cards');
-  assert((await hub.locator('.live-card').count()) === 3, 'three live playable game cards');
-  assert((await hub.locator('.placeholder-card').count()) === 2, 'two pixel placeholder cards');
+  assert((await hub.locator('.live-card').count()) === 5, 'five live playable game cards');
+  assert((await hub.locator('.placeholder-card').count()) === 0, 'no pixel placeholder cards remain');
   assert(
     await hub.evaluate(() => {
       const rect = document.getElementById('orbit-canvas').getBoundingClientRect();
@@ -159,58 +159,24 @@ try {
     await hub.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     'hub has no horizontal overflow at 1440px'
   );
+  await hub.evaluate(() => document.getElementById('games').scrollIntoView({ block: 'start' }));
+  await hub.waitForFunction(
+    () => [...document.querySelectorAll('.live-cover')].every((cover) => cover.complete && cover.naturalWidth > 0),
+    null,
+    { timeout: 8000 }
+  );
   assert(
     await hub.evaluate(() => {
       const covers = [...document.querySelectorAll('.live-cover')];
-      return covers.length === 3 && covers.every((cover) => cover.complete && cover.naturalWidth > 0);
+      return covers.length === 5 && covers.every((cover) => cover.complete && cover.naturalWidth > 0);
     }),
-    'all three live game cover images loaded'
-  );
-  assert(
-    await hub.evaluate(() =>
-      [...document.querySelectorAll('.placeholder-card .pixel-sprite svg')].every(
-        (svg) => svg.querySelectorAll('rect').length > 60
-      )
-    ),
-    'both pixel placeholder sprites are rendered as SVG pixel grids'
+    'all five live game cover images loaded'
   );
   assert(hubExternal.length === 0, 'no external network requests on the hub');
   assert(
-    (await hub.locator('.hero-stats dt').allTextContents()).slice(0, 2).join('/') === '03/02',
-    'hero stats show three live cabinets and two placeholders'
+    (await hub.locator('.hero-stats dt').allTextContents()).slice(0, 2).join('/') === '05/00',
+    'hero stats show five live cabinets and zero placeholders'
   );
-
-  const placeholders = [
-    ['gate', '超维穿门'],
-    ['lander', '月面着陆'],
-  ];
-  for (const [name, title] of placeholders) {
-    await hub.click(`[data-open-soon="${name}"]`);
-    await hub.waitForFunction(() => document.getElementById('soon-dialog').open, null, { timeout: 2000 });
-    assert((await hub.locator('#soon-title').textContent()) === title, `placeholder dialog opens for ${title}`);
-    assert(
-      await hub.evaluate(() => document.getElementById('soon-dialog').textContent.includes('像素占位符')),
-      `dialog explains that ${title} is a pixel placeholder`
-    );
-    assert(
-      (await hub.locator('#soon-sprite svg rect').count()) > 60,
-      `dialog shows the pixel sprite for ${title}`
-    );
-    await hub.click('#soon-close');
-    await hub.waitForFunction(() => !document.getElementById('soon-dialog').open, null, { timeout: 2000 });
-  }
-  assert(!(await hub.evaluate(() => document.body.classList.contains('dialog-open'))), 'closing a dialog restores page scrolling');
-
-  await hub.click('[data-open-soon="gate"]');
-  await hub.click('#soon-play');
-  await waitState(hub, 'ready');
-  assert((await hub.evaluate(() => location.hash)) === '#/play/orbit-rush', 'placeholder dialog CTA opens Orbit Rush');
-  assert(await hub.locator('#hub-view').isHidden(), 'hub is hidden while playing');
-  assert((await getState(hub)).active === true, 'game controller is active after entering from a dialog');
-  await hub.click('#game-exit');
-  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 4000 });
-  assert((await getState(hub)).active === false, 'game exit button returns to the hub');
-  assert(await hub.locator('#game-view').isHidden(), 'game view is hidden after returning to the hub');
 
   await hub.click('#hero-play');
   await waitState(hub, 'ready');
@@ -255,7 +221,7 @@ try {
   await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 4000 });
   assert(await hub.locator('#embed-view').isHidden(), 'browser back from NEON PINBALL returns to the hub');
 
-  await hub.goto(`${base}/?debug=1#/play/neon-pinball`, { waitUntil: 'networkidle', timeout: 30000 });
+  await hub.goto(`${base}/?debug=1#/play/neon-pinball`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   pinballFrame = await waitForGameFrame(hub, 'pinball', '__NEON_DEBUG__');
   await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
   assert(await hub.locator('#hub-view').isHidden(), 'deep link opens NEON PINBALL directly');
@@ -285,7 +251,7 @@ try {
   assert(await hub.locator('#embed-view').isHidden(), 'stack view is hidden after exit');
   assert((await hub.evaluate(() => document.getElementById('stack-frame'))) === null, 'stack iframe is removed from the DOM after exit');
 
-  await hub.goto(`${base}/?debug=1#/play/sky-stack`, { waitUntil: 'networkidle', timeout: 30000 });
+  await hub.goto(`${base}/?debug=1#/play/sky-stack`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   stackFrame = await waitForGameFrame(hub, 'stack', '__STACK_DEBUG__');
   await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
   assert(await hub.locator('#hub-view').isHidden(), 'deep link opens SKY STACK directly');
@@ -293,6 +259,75 @@ try {
   await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
   assert((await hub.evaluate(() => location.hash)) === '#games', 'deep-linked stack exits to the games section');
   assert(await hub.locator('#embed-view').isHidden(), 'deep-linked stack view unloads on exit');
+
+  // ---- Cabinet 04: HYPER GATE embedded via iframe ----
+  await hub.click('#gate-play');
+  await hub.waitForFunction(() => location.hash === '#/play/hyper-gate', null, { timeout: 4000 });
+  let gateFrame = await waitForGameFrame(hub, 'gate', '__GATE_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
+  assert(await hub.locator('#embed-view').isVisible(), 'HYPER GATE iframe view is visible');
+  assert((await hub.locator('#embed-loading-title').textContent()) === '正在校准星门', 'loading overlay copy switches to the gate cabinet');
+  assert((await gateFrame.evaluate(() => window.__GATE_DEBUG__.getState().mode)) === 'ready', 'HYPER GATE boots to its own menu inside the iframe');
+  await hub.keyboard.press('Enter');
+  await gateFrame.waitForFunction(() => window.__GATE_DEBUG__.getState().mode === 'playing', null, { timeout: 5000 });
+  const gateAngleA = await gateFrame.evaluate(() => window.__GATE_DEBUG__.getState().playerAngle);
+  await hub.keyboard.down('KeyA');
+  await hub.waitForTimeout(320);
+  await hub.keyboard.up('KeyA');
+  const gateAngleB = await gateFrame.evaluate(() => window.__GATE_DEBUG__.getState().playerAngle);
+  assert(gateAngleB !== gateAngleA, 'holding A inside the iframe rotates the HYPER GATE orb');
+  await gateFrame.click('#btn-exit');
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
+  assert((await hub.evaluate(() => location.hash)) !== '#/play/hyper-gate', 'gate exit button posts back to the hub route');
+  assert(await hub.locator('#embed-view').isHidden(), 'gate view is hidden after exit');
+  assert((await hub.evaluate(() => document.getElementById('gate-frame'))) === null, 'gate iframe is removed from the DOM after exit');
+
+  await hub.goto(`${base}/?debug=1#/play/hyper-gate`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  gateFrame = await waitForGameFrame(hub, 'gate', '__GATE_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
+  assert(await hub.locator('#hub-view').isHidden(), 'deep link opens HYPER GATE directly');
+  await gateFrame.click('#btn-exit-menu');
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
+  assert((await hub.evaluate(() => location.hash)) === '#games', 'deep-linked gate exits to the games section');
+  assert(await hub.locator('#embed-view').isHidden(), 'deep-linked gate view unloads on exit');
+
+  // ---- Cabinet 05: LUNA LANDER embedded via iframe ----
+  await hub.click('#lander-play');
+  await hub.waitForFunction(() => location.hash === '#/play/luna-lander', null, { timeout: 4000 });
+  let landerFrame = await waitForGameFrame(hub, 'lander', '__LANDER_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
+  assert(await hub.locator('#embed-view').isVisible(), 'LUNA LANDER iframe view is visible');
+  assert((await hub.locator('#embed-loading-title').textContent()) === '正在准备着陆舱', 'loading overlay copy switches to the lander cabinet');
+  assert((await landerFrame.evaluate(() => window.__LANDER_DEBUG__.getState().mode)) === 'ready', 'LUNA LANDER boots to its own menu inside the iframe');
+  await hub.keyboard.press('Enter');
+  await landerFrame.waitForFunction(() => window.__LANDER_DEBUG__.getState().mode === 'playing', null, { timeout: 5000 });
+  const landerBefore = await landerFrame.evaluate(() => {
+    const s = window.__LANDER_DEBUG__.getState();
+    return { fuel: s.fuel, vy: s.lander.vy };
+  });
+  await hub.keyboard.down('Space');
+  await hub.waitForTimeout(360);
+  await hub.keyboard.up('Space');
+  const landerAfter = await landerFrame.evaluate(() => {
+    const s = window.__LANDER_DEBUG__.getState();
+    return { fuel: s.fuel, vy: s.lander.vy };
+  });
+  assert(landerAfter.fuel < landerBefore.fuel - 2, 'holding Space inside the iframe burns LUNA LANDER fuel');
+  assert(landerAfter.vy > landerBefore.vy + 0.2, 'holding Space inside the iframe thrusts the lander upward');
+  await landerFrame.click('#btn-exit');
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
+  assert((await hub.evaluate(() => location.hash)) !== '#/play/luna-lander', 'lander exit button posts back to the hub route');
+  assert(await hub.locator('#embed-view').isHidden(), 'lander view is hidden after exit');
+  assert((await hub.evaluate(() => document.getElementById('lander-frame'))) === null, 'lander iframe is removed from the DOM after exit');
+
+  await hub.goto(`${base}/?debug=1#/play/luna-lander`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  landerFrame = await waitForGameFrame(hub, 'lander', '__LANDER_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
+  assert(await hub.locator('#hub-view').isHidden(), 'deep link opens LUNA LANDER directly');
+  await landerFrame.click('#btn-exit-menu');
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
+  assert((await hub.evaluate(() => location.hash)) === '#games', 'deep-linked lander exits to the games section');
+  assert(await hub.locator('#embed-view').isHidden(), 'deep-linked lander view unloads on exit');
 
   assert(hubErrors.length === 0, `no runtime errors while browsing the hub (${hubErrors.length})`);
   await hubContext.close();
@@ -527,13 +562,16 @@ try {
     'mobile hero headline stays on two lines'
   );
   assert((await mobile.locator('.game-card').count()) === 5, 'mobile hub shows all five cards');
-  await mobile.tap('[data-open-soon="gate"]');
-  await mobile.waitForFunction(() => document.getElementById('soon-dialog').open, null, { timeout: 2000 });
-  const dialogRect = await mobile.locator('#soon-dialog').boundingBox();
-  assert(dialogRect.x >= 0 && dialogRect.y >= 0 && dialogRect.x + dialogRect.width <= 391, 'mobile placeholder dialog fits the viewport width');
-  assert((await mobile.locator('#soon-title').textContent()) === '超维穿门', 'mobile placeholder dialog shows the tapped game');
-  await mobile.tap('#soon-dismiss');
-  await mobile.waitForFunction(() => !document.getElementById('soon-dialog').open, null, { timeout: 2000 });
+  assert(
+    await mobile.evaluate(() =>
+      [...document.querySelectorAll('.live-card .btn-primary')].every((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.width > 100 && rect.left >= 0 && rect.right <= window.innerWidth + 1;
+      })
+    ),
+    'all five live play buttons fit the mobile viewport width'
+  );
+  assert((await mobile.locator('.live-card').count()) === 5, 'mobile hub lists all five cabinets as live');
 
   await mobile.tap('#hero-play');
   await waitState(mobile, 'ready');

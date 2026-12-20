@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141b33">
+  <meta name="description" content="月面着陆 LUNA LANDER —— ORBIT ARCADE 星环电玩 05 号机位，一款使用 three.js 打造的 3D 月面物理着陆小游戏。">
+  <title>月面着陆 LUNA LANDER · ORBIT ARCADE</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141b33'/%3E%3Ccircle cx='44' cy='20' r='6' fill='%23c7b9e0'/%3E%3Cpath d='M19 24h18l-4 14H23z' fill='%23efe6d8'/%3E%3Cpath d='M23 38l-7 12m20-12l7 12M28 44v10m8-10v10' stroke='%23d9b98d' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script src="./dist/game.js" defer></script>
+</head>
+<body>
+  <main id="app" data-mode="ready">
+    <canvas id="scene" aria-label="月面着陆 3D 场景：柔和的月夜天空、月面山丘与一艘准备降落的着陆器"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div class="hud" id="hud">
+      <header class="hud-top">
+        <button class="brand glass" id="btn-exit" type="button" aria-label="返回游戏大厅" title="返回大厅">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <path d="M15 14h18l-4 15H19z" fill="#efe6d8"/>
+              <path d="M19 29l-6 11m16-11l6 11M24 32v10" stroke="#d9b98d" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+              <circle cx="36" cy="11" r="4" fill="#c7b9e0"/>
+              <circle cx="24" cy="21" r="2.6" fill="#3b5675"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>ORBIT ARCADE</strong>
+            <small>05 · 月面着陆</small>
+          </span>
+        </button>
+
+        <div class="score-panel glass" aria-live="polite">
+          <div class="score-eyebrow">SCORE <i>得分</i></div>
+          <strong class="score-value" id="score-value">000000</strong>
+          <div class="score-meta">
+            <span>站点 <b id="site-value">1</b></span>
+            <span class="meta-sep" aria-hidden="true"></span>
+            <span class="lives" role="img" aria-label="剩余着陆器 3 台">
+              <i class="life-pip"></i><i class="life-pip"></i><i class="life-pip"></i>
+            </span>
+            <span class="meta-sep" aria-hidden="true"></span>
+            <span>最高 <b id="best-value">000000</b></span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn glass" id="btn-sound" type="button" aria-label="关闭声音" aria-pressed="false" title="声音 (M)">
+            <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button class="icon-btn glass" id="btn-pause" type="button" aria-label="暂停游戏" title="暂停 (P)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/>
+              <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <aside class="telemetry glass" aria-label="飞行数据">
+        <div class="telemetry-title"><span>TELEMETRY</span><i>飞行数据</i></div>
+        <div class="telemetry-row">
+          <span class="t-label">高度 <small>ALT</small></span>
+          <strong id="alt-value">0.0 m</strong>
+        </div>
+        <div class="telemetry-row">
+          <span class="t-label">垂直速度 <small>V/S</small></span>
+          <strong id="vs-value">0.0 m/s</strong>
+        </div>
+        <div class="telemetry-row">
+          <span class="t-label">水平速度 <small>H/S</small></span>
+          <strong id="hs-value">0.0 m/s</strong>
+        </div>
+        <div class="telemetry-row">
+          <span class="t-label">姿态 <small>ANGLE</small></span>
+          <strong id="angle-value">0°</strong>
+        </div>
+      </aside>
+
+      <div class="fuel-panel glass" aria-label="燃料">
+        <div class="fuel-head"><span>燃料 <small>FUEL</small></span><b id="fuel-value">100%</b></div>
+        <div class="fuel-track"><div class="fuel-fill" id="fuel-fill"></div></div>
+      </div>
+
+      <div class="hint glass" id="hint">
+        <kbd>SPACE</kbd><span>按住推进</span>
+        <span class="hint-or">·</span>
+        <kbd>A</kbd><kbd>D</kbd><span>/</span><kbd>←</kbd><kbd>→</kbd><span>调整姿态</span>
+      </div>
+
+      <div class="touch-controls" aria-label="触屏控制">
+        <button class="touch-btn touch-side" type="button" data-touch-action="left" aria-label="向左旋转">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19.5 4.5v4.2h-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>左转</span>
+        </button>
+        <button class="touch-btn touch-thrust" type="button" data-touch-action="thrust" aria-label="按住推进">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6m0 0-5.5 5.5M12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>推进</span>
+        </button>
+        <button class="touch-btn touch-side" type="button" data-touch-action="right" aria-label="向右旋转">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4.5 4.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>右转</span>
+        </button>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite">
+        <strong id="toast-title">着陆成功</strong>
+        <small id="toast-sub"></small>
+      </div>
+
+      <div class="flash" id="flash" aria-hidden="true"></div>
+    </div>
+
+    <!-- START -->
+    <section class="overlay" id="menu-overlay" aria-label="开始游戏">
+      <div class="menu-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>05 / LUNA LANDER</p>
+        <h1 class="game-title">月面着陆</h1>
+        <p class="game-title-en">LUNA LANDER</p>
+        <p class="tagline">管好燃料和姿态，在月面上找一个不硌脚的落点。轻轻落下——别让一次漂亮的飞行，毁在最后三厘米。</p>
+
+        <ul class="features" aria-label="玩法要点">
+          <li>
+            <span class="feature-icon" aria-hidden="true">01</span>
+            <div><strong>推进与姿态</strong><small>按住推进抵消引力，用左右旋转调整方向</small></div>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">02</span>
+            <div><strong>找对着陆坪</strong><small>越过山丘，稳稳落在奶油色的着陆坪上</small></div>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">03</span>
+            <div><strong>轻一点，再轻一点</strong><small>下降太快、横移太多或姿态歪了都会坠毁</small></div>
+          </li>
+        </ul>
+
+        <div class="menu-cta">
+          <button class="btn-primary" id="btn-start" type="button">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-copy"><strong>开始降落</strong><small>START DESCENT</small></span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <div class="menu-best">本机最高分 <b id="menu-best">000000</b></div>
+        </div>
+
+        <div class="menu-foot">
+          <span>按住 空格 / ↑ 推进 · A D 或 ← → 旋转 · P 暂停</span>
+          <button class="menu-exit" id="btn-exit-menu" type="button">← 返回大厅</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE -->
+    <section class="overlay" id="pause-overlay" aria-label="游戏暂停" hidden>
+      <div class="dialog-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>PAUSED</p>
+        <h2>悬停在半空</h2>
+        <p class="dialog-text">别担心，月亮会等你。</p>
+        <div class="dialog-actions">
+          <button class="btn-primary small" id="btn-resume" type="button">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-copy"><strong>继续降落</strong><small>RESUME</small></span>
+          </button>
+          <button class="btn-ghost" id="btn-restart-pause" type="button">重新开始</button>
+          <button class="btn-ghost" id="btn-exit-pause" type="button">返回大厅</button>
+        </div>
+        <div class="dialog-hint">按 <kbd>P</kbd> 或 <kbd>ESC</kbd> 继续</div>
+      </div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section class="overlay" id="gameover-overlay" aria-label="本局结束" hidden>
+      <div class="dialog-card over-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>MISSION REPORT</p>
+        <div class="record-badge" id="record-badge" hidden>✦ NEW RECORD · 新纪录</div>
+        <h2>任务结束</h2>
+        <p class="dialog-text" id="over-sub">三台着陆器都已损毁，月面又恢复了安静。</p>
+        <div class="final-score-box">
+          <span>最终得分 <small>FINAL SCORE</small></span>
+          <strong class="final-score" id="final-score">000000</strong>
+          <small>本机最高 <b id="final-best">000000</b></small>
+        </div>
+        <div class="final-stats">
+          <div><span>成功着陆</span><strong><b id="final-landings">0</b> 次</strong></div>
+          <div><span>到达站点</span><strong><b id="final-site">1</b> 号</strong></div>
+          <div><span>完美着陆</span><strong><b id="final-perfects">0</b> 次</strong></div>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn-primary" id="btn-retry" type="button">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-copy"><strong>再试一次</strong><small>TRY AGAIN</small></span>
+          </button>
+          <button class="btn-ghost" id="btn-exit-over" type="button">返回大厅</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WEBGL FALLBACK -->
+    <div class="webgl-error" id="webgl-error" hidden>
+      <div class="dialog-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>RENDER OFFLINE</p>
+        <h2>无法启动 3D 引擎</h2>
+        <p class="dialog-text">请使用支持 WebGL 2 的现代浏览器（Chrome、Edge、Safari 或 Firefox），并确认已开启硬件加速后刷新页面。</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

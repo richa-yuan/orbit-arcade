@@ -1,5 +1,5 @@
 /**
- * ORBIT ARCADE — hub: hero 3D sculpture, placeholder dialog and hash routing.
+ * ORBIT ARCADE — hub: hero 3D sculpture, five playable cabinets and hash routing.
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -7,7 +7,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { PIXEL_GAMES, mountPixelSprites, renderPixelSprite } from './pixel-art.js';
 
 const TAU = Math.PI * 2;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -520,21 +519,27 @@ const EMBEDDED_GAMES = {
     loadingTitle: '正在搭起第一块方块',
     loadingSub: 'SKY STACK · LOADING',
   },
+  'hyper-gate': {
+    dir: 'gate',
+    frameId: 'gate-frame',
+    title: '超维穿门 HYPER GATE — Three.js 3D 反应游戏',
+    loadingTitle: '正在校准星门',
+    loadingSub: 'HYPER GATE · LOADING',
+  },
+  'luna-lander': {
+    dir: 'lander',
+    frameId: 'lander-frame',
+    title: '月面着陆 LUNA LANDER — Three.js 3D 物理着陆游戏',
+    loadingTitle: '正在准备着陆舱',
+    loadingSub: 'LUNA LANDER · LOADING',
+  },
 };
 
 export function initHub({ game }) {
-  mountPixelSprites();
-
   const hubView = document.getElementById('hub-view');
   const heroVisual = document.getElementById('hero-visual');
   const orbitCanvas = document.getElementById('orbit-canvas');
   const stageWrap = orbitCanvas ? orbitCanvas.closest('.stage-canvas-wrap') : null;
-  const dialog = document.getElementById('soon-dialog');
-  const soonSprite = document.getElementById('soon-sprite');
-  const soonKicker = document.getElementById('soon-kicker');
-  const soonTitle = document.getElementById('soon-title');
-  const soonEn = document.getElementById('soon-en');
-  const soonDesc = document.getElementById('soon-desc');
   const heroPlay = document.getElementById('hero-play');
   const embedView = document.getElementById('embed-view');
   const embedHost = document.getElementById('embed-host');
@@ -636,39 +641,16 @@ export function initHub({ game }) {
     if (event.data && event.data.type === 'orbit:exit') closeGame();
   });
 
-  function openSoon(name) {
-    const info = PIXEL_GAMES[name];
-    if (!info || !dialog) return;
-    dialog.style.setProperty('--accent', info.accent);
-    dialog.style.setProperty('--accent-soft', info.accentSoft);
-    dialog.style.setProperty('--panel', info.panel);
-    soonKicker.textContent = `${info.number} / PIXEL PLACEHOLDER`;
-    soonTitle.textContent = info.title;
-    soonEn.textContent = info.en;
-    soonDesc.textContent = info.desc;
-    soonSprite.setAttribute('data-sprite', name);
-    soonSprite.innerHTML = renderPixelSprite(name);
-    dialog.showModal();
-    document.body.classList.add('dialog-open');
-  }
-
-  function closeSoon() {
-    if (dialog && dialog.open) dialog.close();
-    document.body.classList.remove('dialog-open');
-  }
-
   function syncRoute() {
     const route = routeFromHash();
     hubView.hidden = Boolean(route);
     document.documentElement.classList.remove('deep-link');
     if (heroStage) heroStage.setActive(!route);
     if (route === 'orbit-rush') {
-      closeSoon();
       hideEmbed();
       document.body.classList.add('in-game');
       if (!game.isActive()) game.enter();
     } else if (route && EMBEDDED_GAMES[route]) {
-      closeSoon();
       if (game.isActive()) game.leave();
       document.body.classList.add('in-game');
       if (embedRoute !== route || !embedActive) {
@@ -689,7 +671,6 @@ export function initHub({ game }) {
   function openGame(route = 'orbit-rush') {
     const target = route === 'orbit-rush' || EMBEDDED_GAMES[route] ? route : 'orbit-rush';
     const targetHash = `#/play/${target}`;
-    closeSoon();
     if (window.location.hash === targetHash) {
       if (routeFromHash() !== target) syncRoute();
       return;
@@ -722,24 +703,6 @@ export function initHub({ game }) {
     }, 0);
   }
 
-  if (dialog) {
-    dialog.addEventListener('close', () => {
-      document.body.classList.remove('dialog-open');
-    });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) closeSoon();
-    });
-    document.getElementById('soon-close').addEventListener('click', closeSoon);
-    document.getElementById('soon-dismiss').addEventListener('click', closeSoon);
-    document.getElementById('soon-play').addEventListener('click', () => {
-      closeSoon();
-      openGame('orbit-rush');
-    });
-  }
-
-  document.querySelectorAll('[data-open-soon]').forEach((button) => {
-    button.addEventListener('click', () => openSoon(button.getAttribute('data-open-soon')));
-  });
   document.querySelectorAll('[data-open-game]').forEach((button) => {
     button.addEventListener('click', () => openGame(button.getAttribute('data-open-game')));
   });

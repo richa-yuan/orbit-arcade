@@ -4,7 +4,7 @@
 
 **在线试玩：<https://richa-yuan.github.io/orbit-arcade/>**
 
-已有 **三款完整可玩的游戏** 通电：3D 三轨跑酷 **《星环疾驰 ORBIT RUSH》**、3D 霓虹弹珠 **《霓虹弹球 NEON PINBALL》** 与 3D 堆叠 **《叠叠高塔 SKY STACK》**；其余两款以手绘 16×16 像素占位符预告，点击卡片可以查看机位说明。无需下载、无需登录、没有外部素材请求。
+**五款完整可玩的游戏** 全部通电：3D 三轨跑酷 **《星环疾驰 ORBIT RUSH》**、3D 霓虹弹珠 **《霓虹弹球 NEON PINBALL》**、3D 堆叠 **《叠叠高塔 SKY STACK》**、3D 反应 **《超维穿门 HYPER GATE》** 与 3D 着陆 **《月面着陆 LUNA LANDER》**。无需下载、无需登录、没有外部素材请求。
 
 ![ORBIT ARCADE 桌面端大厅](./preview/desktop-hub.jpg)
 
@@ -15,10 +15,10 @@
 | 01 | **星环疾驰** ORBIT RUSH | 3D 跑酷 | **现已上线** | 三条轨道、一次跃起，收集星核把连击倍率推到 ×5。 |
 | 02 | **霓虹弹球** NEON PINBALL | 3D 弹珠 | **现已上线** | 三颗银球、两块挡板、保险杠、落靶、航道与旋转星门。 |
 | 03 | **叠叠高塔** SKY STACK | 3D 堆叠 | **现已上线** | 看准节奏，把滑动的方块码到云上；完美连击可回补宽度。 |
-| 04 | 超维穿门 HYPER GATE | 反应挑战 | 像素占位 | 在星门合拢之前穿过去。 |
-| 05 | 月面着陆 LUNA LANDER | 物理操控 | 像素占位 | 管好燃料和姿态，在月面上找一个不硌脚的落点。 |
+| 04 | **超维穿门** HYPER GATE | 3D 反应 | **现已上线** | 转动光环，对准每道星门旋转的缺口；完美穿过可累积连击。 |
+| 05 | **月面着陆** LUNA LANDER | 3D 着陆 | **现已上线** | 管好燃料和姿态，在月面上找一个不硌脚的落点，轻轻落下。 |
 
-两款占位游戏不会跳转到空页面：点击卡片会打开像素占位说明弹窗，展示对应像素精灵、玩法预告与「先玩星环疾驰」入口。占位素材全部由 `src/pixel-art.js` 里的 16×16 字符网格实时渲染为 SVG，没有位图依赖。
+五台街机全部可以直接开玩；后两款也沿用大厅的通用 iframe 加载器与本地最高分存储。
 
 ![ORBIT ARCADE 游戏阵容](./preview/desktop-games.jpg)
 
@@ -133,15 +133,83 @@
 - **无障碍**：语义化按钮、`aria-live` 得分播报、暂停/结算焦点转移、`prefers-reduced-motion` 降级。
 - **嵌入方式**：大厅通过通用 iframe 加载器加载 `stack/index.html`，退出时移除 iframe；也可单独打开 `stack/index.html` 运行（`file://` 亦可）。
 
-### 移动端预览
+## 04 · 超维穿门 HYPER GATE
 
-| 大厅 | 星环疾驰 | 霓虹弹球 | 叠叠高塔 |
-| --- | --- | --- | --- |
-| ![移动端大厅](./preview/mobile-hub.jpg) | ![移动端星环疾驰](./preview/mobile-game.jpg) | ![移动端霓虹弹球](./preview/mobile-pinball.jpg) | ![移动端叠叠高塔](./preview/mobile-stack.jpg) |
+![超维穿门游戏画面](./preview/desktop-gate.jpg)
+
+一圈星门，一颗圆珠。象牙色的圆珠沿着圆形光环转动，每道星门的缺口都在缓慢旋转；在星门到达之前把圆珠对准缺口，从中间穿过去。场景是一条月光色的深青隧道，星门用海沫绿、沙金、灰玫瑰、薰衣草、雾蓝、浅柠檬等低饱和粉彩轮换，泛光只留下柔光。
+
+### 操作
+
+| 动作 | 键盘 | 触屏 |
+| --- | --- | --- |
+| 逆时针 / 顺时针转动圆珠 | 按住 `A` / `←` 与 `D` / `→` | 左下 / 右下「转动」按钮（按住） |
+| 开始 / 重开 | `Enter` 或界面按钮 | 界面按钮 |
+| 暂停 / 继续 | `P` / `Esc` | 右上角暂停按钮 |
+| 静音 | `M` | 右上角声音按钮 |
+| 返回大厅 | 左上角返回按钮 / 菜单与暂停里的「返回大厅」 | 同左 |
+
+### 规则与计分
+
+- **对准缺口**：圆珠只能沿环形轨道运动。星门从隧道深处向玩家靠近，门上的缺口一边靠近一边旋转（顺时针或逆时针都有）。
+- **穿过星门** +10 分；从缺口正中央穿过判定为「完美」，额外 +20 分并累积完美连击。完美连击会在 HUD 上以 ×N 显示，一旦普通穿过或撞门就清零。
+- **三层护盾**：圆珠撞到没有缺口的部分损失 1 层，并获得 1.5 秒无敌（期间再撞门框不再扣盾）。护盾归零后再撞一次，旅程结束。
+- **里程碑**：每穿过 10 道星门额外 +100 分。
+- **难度曲线**：速度从 12.5 升到 25；星门间距从 17 收紧到 11.5；缺口从 1.75 rad 收窄到 1.0 rad；缺口旋转速度从 0.55 rad/s 提升到 1.95 rad/s。
+- 最高分保存在浏览器 `localStorage`（`orbit-arcade.hyper-gate.best`），静音偏好与大厅共享（`orbit-arcade.muted`）。切到后台时会自动暂停。
+
+### 画面与声音
+
+- **Three.js r187 + WebGL 2**：深青色的圆形隧道由渐变天穹、星点、隧道肋环、轨道细线与漂浮尘埃组成；场景在缓慢旋转，像一条安静的通勤隧道。
+- **圆珠与星门**：圆珠由球体、光环、光晕和点光源组成；星门由 Torus 弧、内圈描边、端点小球与柔光精灵组成，通过 `EffectComposer` + `UnrealBloomPass`（强度 0.12、阈值 0.88）获得克制的泛光。
+- **程序化粒子**：穿门时的碎片、扩散环与受击闪光都由自定义粒子系统实时生成；没有加载外部模型或贴图。
+- **Web Audio 合成**：穿门、完美、连击升级、碰撞、里程碑与结算音效，以及一段低频氛围音都由 Web Audio 即时合成，没有音频文件。
+- **无障碍与嵌入**：`aria-live` 播报、暂停/结算焦点转移、`prefers-reduced-motion` 降级；键盘与触屏都能完成全部操作。大厅通过通用 iframe 加载器加载 `gate/index.html`，退出时移除 iframe；也可单独打开 `gate/index.html` 运行（`file://` 亦可）。
+
+## 05 · 月面着陆 LUNA LANDER
+
+![月面着陆游戏画面](./preview/desktop-lander.jpg)
+
+一款侧视角的 3D 月面物理着陆游戏：控制着陆舱的推进与姿态，在燃料耗尽前稳稳落在米色着陆坪上。每成功一次就飞往新的站点——地形重新生成，着陆坪更窄，起点更高，重力也更大。月面、群山与天空都压在低饱和的灰紫、灰蓝与奶油色里，远处挂着一颗小小的地球。
+
+### 操作
+
+| 动作 | 键盘 | 触屏 |
+| --- | --- | --- |
+| 推进（抵消引力） | 按住 `Space`、`W` 或 `↑` | 底部中央「推进」按钮（按住） |
+| 向左 / 向右旋转姿态 | `A` / `←` 与 `D` / `→` | 左下「左转」/ 右下「右转」按钮（按住） |
+| 开始 / 重开 | `Enter` 或界面按钮 | 界面按钮 |
+| 暂停 / 继续 | `P` / `Esc` | 右上角暂停按钮 |
+| 静音 | `M` | 右上角声音按钮 |
+| 返回大厅 | 左上角返回按钮 / 菜单与暂停里的「返回大厅」 | 同左 |
+
+### 规则与计分
+
+- **软着陆条件**：着陆舱必须落在米色着陆坪内，并且触地时水平速度 ≤1.5 m/s、下降速度 ≤1.8 m/s、倾斜角 ≤0.22 rad。任何一条不满足都算坠毁。
+- **完美着陆**：下降速度 ≤0.55 m/s、水平速度 ≤0.35 m/s、倾角 ≤0.07 rad，额外 +100 分。
+- **得分**：每次成功着陆得 `100 + 剩余燃料（四舍五入） + (站点 − 1) × 20`，完美再 +100。
+- **三台着陆器**：坠毁损失 1 台，并在同一站点重新空投；三台都损毁则旅程结束。
+- **燃料**：满箱 100，推进时每秒消耗 17；每个新站点重新加满。燃料耗尽后推进器熄火，只能靠重力下落。
+- **站点推进**：每次成功着陆后进入下一站——着陆坪每站收窄 0.45（最窄 3.2），起始高度每站抬高 1.15（封顶 +12），重力每站增加 0.06（封顶 +0.65）。
+- 最高分保存在浏览器 `localStorage`（`orbit-arcade.luna-lander.best`），静音偏好与大厅共享（`orbit-arcade.muted`）。切到后台时会自动暂停。
+
+### 画面与声音
+
+- **Three.js r187 + WebGL 2**：程序化地形由 `ExtrudeGeometry` 生成，叠着两层低饱和群山剪影、散落的岩石、奶油色着陆坪、四根带灯的着陆信标与柔光；天空是灰蓝到灰紫的渐变，点缀星空与一颗带大气光晕的地球。
+- **着陆舱**：象牙色圆柱舱体、金色环带、蓝色舷窗、天线、四条着陆腿与喷口全部由 Three.js 几何体搭建；推进时喷口出现桃色与奶油色的加色火焰，并伴随喷口点光源与 RCS 喷气。
+- **低饱和配色**：月面与群山的灰紫、灰蓝，着陆坪与灯光的奶油色，UI 的薰衣草紫与薄荷绿；`NoToneMapping` 与低强度泛光（0.1）保留柔和色相。
+- **Web Audio 合成**：推进器的连续噪声与锯齿波、着陆、完美着陆、坠毁、低燃料提醒与结算音效都由 Web Audio 即时合成，没有音频文件。
+- **无障碍与嵌入**：`aria-live` 播报、暂停/结算焦点转移、`prefers-reduced-motion` 降级；键盘与触屏都能完成全部操作。大厅通过通用 iframe 加载器加载 `lander/index.html`，退出时移除 iframe；也可单独打开 `lander/index.html` 运行（`file://` 亦可）。
+
+## 移动端预览
+
+| 大厅 | 星环疾驰 | 霓虹弹球 | 叠叠高塔 | 超维穿门 | 月面着陆 |
+| --- | --- | --- | --- | --- | --- |
+| ![移动端大厅](./preview/mobile-hub.jpg) | ![移动端星环疾驰](./preview/mobile-game.jpg) | ![移动端霓虹弹球](./preview/mobile-pinball.jpg) | ![移动端叠叠高塔](./preview/mobile-stack.jpg) | ![移动端超维穿门](./preview/mobile-gate.jpg) | ![移动端月面着陆](./preview/mobile-lander.jpg) |
 
 ## 本地运行
 
-仓库已经提交构建产物 `dist/app.js`、`dist/style.css`、`dist/fonts/`、`pinball/dist/game.js` 与 `stack/dist/game.js`，所以**不需要构建即可运行**。
+仓库已经提交构建产物 `dist/app.js`、`dist/style.css`、`dist/fonts/`、`pinball/dist/game.js`、`stack/dist/game.js`、`gate/dist/game.js` 与 `lander/dist/game.js`，所以**不需要构建即可运行**。
 
 ```bash
 # 最简单：直接双击 index.html
@@ -164,24 +232,30 @@ npm run build
 - `dist/style.css`：大厅样式（含本地字体资源）；
 - `pinball/dist/game.js`：《霓虹弹球》Three.js 游戏包；
 - `stack/dist/game.js`：《叠叠高塔》Three.js 游戏包。
+- `gate/dist/game.js`：《超维穿门》Three.js 游戏包；
+- `lander/dist/game.js`：《月面着陆》Three.js 游戏包。
 
 ## 测试
 
 ```bash
-npm test             # 三套都跑：大厅 127 项 + 弹珠 47 项 + 高塔 80 项 = 254 项
+npm test             # 五套都跑：大厅 135 项 + 弹珠 47 项 + 高塔 80 项 + 穿门 72 项 + 着陆 81 项 = 415 项
 npm run test:hub     # 只跑大厅 + 星环疾驰 + iframe 集成（scripts/smoke-test.mjs）
 npm run test:pinball # 只跑霓虹弹球（scripts/pinball-test.mjs）
 npm run test:stack   # 只跑叠叠高塔（scripts/stack-test.mjs）
+npm run test:gate    # 只跑超维穿门（scripts/gate-test.mjs）
+npm run test:lander  # 只跑月面着陆（scripts/lander-test.mjs）
 ```
 
-三套测试都会在内存里启动静态服务器，用 Playwright 驱动本机 Chrome（找不到时会尝试常见 Chromium 路径，也可通过 `CHROME_PATH` 指定）。
+五套测试都会在内存里启动静态服务器，用 Playwright 驱动本机 Chrome（找不到时会尝试常见 Chromium 路径，也可通过 `CHROME_PATH` 指定）。
 
-**`scripts/smoke-test.mjs`（127 项断言）覆盖：**
+**`scripts/smoke-test.mjs`（135 项断言）覆盖：**
 
-- 大厅、五张卡片（3 款已上线 + 2 款像素占位）、两款占位弹窗与 Three.js 主视觉；
-- 占位弹窗进入游戏、退出按钮、浏览器前进/后退与深链 `#/play/orbit-rush`；
+- 大厅、五张已上线卡片、五张封面图与 Three.js 主视觉；
+- 进入星环疾驰、退出按钮、浏览器前进/后退与深链 `#/play/orbit-rush`；
 - 通过卡片进入《霓虹弹球》iframe、键盘焦点、Enter 开始、Space 蓄力发射并得分、退出按钮 postMessage 回大厅、iframe 卸载、浏览器后退与深链 `#/play/neon-pinball`；
 - 通过卡片进入《叠叠高塔》iframe、加载文案切换、Enter 开始、Space 落下第一块、退出回大厅、iframe 卸载与深链 `#/play/sky-stack`；
+- 通过卡片进入《超维穿门》iframe、加载文案切换、Enter 开始、按住 A 转动圆珠、退出回大厅、iframe 卸载与深链 `#/play/hyper-gate`；
+- 通过卡片进入《月面着陆》iframe、加载文案切换、Enter 开始、按住 Space 消耗燃料并向上推进、退出回大厅、iframe 卸载与深链 `#/play/luna-lander`；
 - 星环疾驰的变轨、跳跃、低路障免伤、碰撞扣盾、无敌时间、护盾补给、连击倍率与过期、暂停、重开、静音、结算与新纪录；
 - 42 秒程序化生成压力运行、最高分 `localStorage` 持久化与刷新恢复；
 - 实时游戏循环与键盘响应；
@@ -206,18 +280,38 @@ npm run test:stack   # 只跑叠叠高塔（scripts/stack-test.mjs）
 - 390px 触屏布局、底部「落下」按钮、轻触画面、暂停与结算弹窗、320×568 小屏；
 - `file://` 直接打开。
 
-当前结果：**大厅 127 / 127 + 霓虹弹球 47 / 47 + 叠叠高塔 80 / 80 = 254 / 254 全部通过**。
+**`scripts/gate-test.mjs`（72 项断言）覆盖：**
+
+- 启动菜单、字体、WebGL 场景、桌面端与移动端布局；
+- 对准缺口穿过、完美判定与连击、撞门扣盾、无敌时间、三层护盾归零结算；
+- 每 10 道门的里程碑、难度递增、暂停冻结、重新开始、静音与最高分持久化；
+- 实时循环、A/D 与方向键旋转、触屏按钮与 320px 小屏；
+- `file://` 直接打开。
+
+**`scripts/lander-test.mjs`（81 项断言）覆盖：**
+
+- 启动菜单、字体、WebGL 场景、桌面端与移动端布局；
+- 重力、推进耗油与升力、左右旋转姿态、燃料耗尽熄火；
+- 软着陆判定、完美着陆加分、计分公式、坠毁扣机与空投重试、三台着陆器结算；
+- 站点推进：着陆坪收窄、起点抬高、重力增加、燃料补满；
+- 暂停冻结、重新开始、静音、最高分持久化；
+- 实时循环、Space 推进与 A/D 旋转、触屏按钮与 320px 小屏；
+- `file://` 直接打开。
+
+当前结果：**大厅 135 / 135 + 霓虹弹球 47 / 47 + 叠叠高塔 80 / 80 + 超维穿门 72 / 72 + 月面着陆 81 / 81 = 415 / 415 全部通过**。
 
 ## 项目结构
 
 ```text
 orbit-arcade/
-├── index.html                 大厅 + 星环疾驰界面 + 通用 iframe 容器 + 占位弹窗
+├── index.html                 大厅 + 星环疾驰界面 + 通用 iframe 容器
 ├── assets/
 │   ├── fonts/                 本地字体（Orbitron / Rajdhani / Fraunces / Manrope）
 │   ├── orbit-rush-cover.webp  星环疾驰封面（由真实游戏画面生成）
 │   ├── neon-pinball-cover.webp 霓虹弹球封面（由真实游戏画面生成）
-│   └── sky-stack-cover.webp   叠叠高塔封面（由真实游戏画面生成）
+│   ├── sky-stack-cover.webp   叠叠高塔封面（由真实游戏画面生成）
+│   ├── hyper-gate-cover.webp  超维穿门封面（由真实游戏画面生成）
+│   └── luna-lander-cover.webp 月面着陆封面（由真实游戏画面生成）
 ├── dist/                      大厅构建产物（提交到仓库，供 GitHub Pages 直接使用）
 │   ├── app.js
 │   ├── style.css
@@ -238,20 +332,35 @@ orbit-arcade/
 │       ├── game.js            堆叠规则、Three.js 场景、相机、天空与输入
 │       ├── audio.js           Web Audio 音效与氛围 Pad
 │       └── style.css          高塔界面与响应式样式
+├── gate/                      04 号机位：超维穿门（独立页面，可单独运行）
+│   ├── index.html
+│   ├── dist/game.js           星门反应游戏构建产物
+│   └── src/
+│       ├── game.js            星门生成与判定、圆珠轨道、Three.js 场景、计分与输入
+│       ├── audio.js           Web Audio 合成音效与氛围音
+│       └── style.css          星门界面与响应式样式
+├── lander/                    05 号机位：月面着陆（独立页面，可单独运行）
+│   ├── index.html
+│   ├── dist/game.js           月面着陆游戏构建产物
+│   └── src/
+│       ├── game.js            着陆物理、地形生成、站点推进、Three.js 场景与计分
+│       ├── audio.js           Web Audio 推进器与音效
+│       └── style.css          着陆界面与响应式样式
 ├── preview/                   桌面端 / 移动端预览图
 ├── scripts/
-│   ├── build.mjs              esbuild 构建脚本（大厅 + 弹珠 + 高塔）
+│   ├── build.mjs              esbuild 构建脚本（大厅 + 四款嵌入式游戏）
 │   ├── smoke-test.mjs         大厅 / 星环疾驰 / iframe 集成冒烟测试
 │   ├── pinball-test.mjs       霓虹弹球端到端冒烟测试
-│   └── stack-test.mjs         叠叠高塔端到端冒烟测试
+│   ├── stack-test.mjs         叠叠高塔端到端冒烟测试
+│   ├── gate-test.mjs          超维穿门端到端冒烟测试
+│   └── lander-test.mjs        月面着陆端到端冒烟测试
 ├── src/
 │   ├── main.js                应用入口，串联大厅与游戏
-│   ├── hub.js                 大厅路由、像素弹窗、Three.js 星环雕塑、iframe 管理
+│   ├── hub.js                 大厅路由、Three.js 星环雕塑、五台机位的 iframe 管理
 │   ├── game/
 │   │   ├── index.js           星环疾驰规则、输入、HUD、状态机与调试接口
 │   │   └── world.js           星环疾驰 Three.js 场景、轨道着色器、飞船、障碍、粒子
 │   ├── audio.js               Web Audio 音效与背景音乐合成
-│   ├── pixel-art.js           两款像素占位精灵与文案
 │   └── style.css              大厅与星环疾驰全部样式（响应式、动画、无障碍）
 ├── .nojekyll                  跳过 Jekyll 处理
 ├── LICENSE                    MIT
@@ -260,26 +369,26 @@ orbit-arcade/
 
 ## 部署到 GitHub Pages
 
-站点是纯静态文件，构建产物已提交在 `dist/`、`pinball/dist/` 与 `stack/dist/`，页面资源全部为相对路径，因此无需服务端或环境变量。
+站点是纯静态文件，构建产物已提交在 `dist/`、`pinball/dist/`、`stack/dist/`、`gate/dist/` 与 `lander/dist/`，页面资源全部为相对路径，因此无需服务端或环境变量。
 
-仓库已配置为 **从 `main` 分支根目录发布**（Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/ (root)`）。`.nojekyll` 会跳过 Jekyll 处理，`dist/`、`pinball/`、`stack/` 与所有静态资源会原样上线；每次 `git push` 到 `main` 后 GitHub Pages 会自动重新构建。
+仓库已配置为 **从 `main` 分支根目录发布**（Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/ (root)`）。`.nojekyll` 会跳过 Jekyll 处理，`dist/`、`pinball/`、`stack/`、`gate/`、`lander/` 与所有静态资源会原样上线；每次 `git push` 到 `main` 后 GitHub Pages 会自动重新构建。
 
 更新站点：
 
 ```bash
-npm run build                  # 改了 src/、pinball/src/、stack/src/ 或 index.html 后，先更新构建产物
-npm test                       # 可选：跑一遍 254 项端到端检查
+npm run build                  # 改了 src/、四款嵌入式游戏的 src/ 或 index.html 后，先更新构建产物
+npm test                       # 可选：跑一遍 415 项端到端检查
 git add -A && git commit -m "Update game"
 git push                       # 推送后 GitHub Pages 自动发布
 ```
 
 如果以后需要切换为 GitHub Actions 部署，可以在仓库的 Pages 设置中把 Source 改为 **GitHub Actions**，再添加自己的工作流。
 
-调试模式：在 URL 后加 `?debug=1` 可以启用 `window.__ORBIT_DEBUG__`（星环疾驰）、`window.__NEON_DEBUG__`（霓虹弹球）与 `window.__STACK_DEBUG__`（叠叠高塔）测试接口；从大厅带 `debug=1` 进入时也会自动传给嵌入的 iframe。正常游玩不需要。
+调试模式：在 URL 后加 `?debug=1` 可以启用 `window.__ORBIT_DEBUG__`（星环疾驰）、`window.__NEON_DEBUG__`（霓虹弹球）、`window.__STACK_DEBUG__`（叠叠高塔）、`window.__GATE_DEBUG__`（超维穿门）与 `window.__LANDER_DEBUG__`（月面着陆）测试接口；从大厅带 `debug=1` 进入时也会自动传给嵌入的 iframe。正常游玩不需要。
 
 ## 字体与许可
 
-- 代码与像素占位素材：MIT License，见 [LICENSE](./LICENSE)。
+- 代码：MIT License，见 [LICENSE](./LICENSE)。
 - 本地内置字体 Orbitron、Rajdhani、Fraunces、Manrope 来自 Google Fonts，均以 SIL Open Font License 1.1 发布；字体文件仅用于离线渲染与版式，不单独售卖。
 - 游戏封面与预览图由本仓库实际运行画面截取生成。
 

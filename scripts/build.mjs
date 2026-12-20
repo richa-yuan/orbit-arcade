@@ -58,3 +58,31 @@ await build({
 });
 const stackJs = statSync(resolve(root, 'stack/dist/game.js')).size;
 console.log(`Built stack/dist/game.js — ${(stackJs / 1024).toFixed(1)} KB`);
+
+// Cabinet 04 — HYPER GATE (embedded as a self-contained Three.js page).
+await build({
+  entryPoints: [resolve(root, 'gate/src/game.js')],
+  bundle: true,
+  format: 'iife',
+  target: ['es2020'],
+  minify: true,
+  legalComments: 'none',
+  outfile: resolve(root, 'gate/dist/game.js'),
+  logLevel: 'warning',
+});
+const gateJs = statSync(resolve(root, 'gate/dist/game.js')).size;
+console.log(`Built gate/dist/game.js — ${(gateJs / 1024).toFixed(1)} KB`);
+
+// Cabinet 05 — LUNA LANDER (embedded as a self-contained Three.js page).
+await build({
+  entryPoints: [resolve(root, 'lander/src/game.js')],
+  bundle: true,
+  format: 'iife',
+  target: ['es2020'],
+  minify: true,
+  legalComments: 'none',
+  outfile: resolve(root, 'lander/dist/game.js'),
+  logLevel: 'warning',
+});
+const landerJs = statSync(resolve(root, 'lander/dist/game.js')).size;
+console.log(`Built lander/dist/game.js — ${(landerJs / 1024).toFixed(1)} KB`);
