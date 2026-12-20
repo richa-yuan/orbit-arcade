@@ -44,3 +44,17 @@ await build({
 });
 const pinballJs = statSync(resolve(root, 'pinball/dist/game.js')).size;
 console.log(`Built pinball/dist/game.js — ${(pinballJs / 1024).toFixed(1)} KB`);
+
+// Cabinet 03 — SKY STACK (embedded as a self-contained Three.js page).
+await build({
+  entryPoints: [resolve(root, 'stack/src/game.js')],
+  bundle: true,
+  format: 'iife',
+  target: ['es2020'],
+  minify: true,
+  legalComments: 'none',
+  outfile: resolve(root, 'stack/dist/game.js'),
+  logLevel: 'warning',
+});
+const stackJs = statSync(resolve(root, 'stack/dist/game.js')).size;
+console.log(`Built stack/dist/game.js — ${(stackJs / 1024).toFixed(1)} KB`);

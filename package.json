@@ -7,9 +7,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "serve": "python3 -m http.server 8790",
-    "test": "node scripts/smoke-test.mjs && node scripts/pinball-test.mjs",
+    "test": "node scripts/smoke-test.mjs && node scripts/pinball-test.mjs && node scripts/stack-test.mjs",
     "test:hub": "node scripts/smoke-test.mjs",
-    "test:pinball": "node scripts/pinball-test.mjs"
+    "test:pinball": "node scripts/pinball-test.mjs",
+    "test:stack": "node scripts/stack-test.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

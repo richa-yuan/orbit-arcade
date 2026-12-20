@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2450">
+  <meta name="description" content="叠叠高塔 SKY STACK —— ORBIT ARCADE 星环电玩 03 号机位，一款使用 three.js 打造的 3D 堆叠小游戏。">
+  <title>叠叠高塔 SKY STACK · ORBIT ARCADE</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2450'/%3E%3Crect x='14' y='42' width='36' height='10' rx='3' fill='%23ff8a4c'/%3E%3Crect x='18' y='30' width='28' height='10' rx='3' fill='%23ffb23e'/%3E%3Crect x='22' y='18' width='20' height='10' rx='3' fill='%23ffd166'/%3E%3Cpath d='M32 6l2.5 5L40 13l-5.5 2L32 20l-2.5-5L24 13l5.5-2z' fill='%23fff3d4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+  <script src="./dist/game.js" defer></script>
+</head>
+<body>
+  <main id="app">
+    <canvas id="scene" aria-label="叠叠高塔 3D 场景：一座在晚霞中不断升高的方块塔"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div class="hud" id="hud">
+      <header class="hud-top">
+        <button class="brand glass" id="btn-exit" type="button" aria-label="返回游戏大厅" title="返回大厅">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <rect x="8" y="30" width="32" height="9" rx="3" fill="#ff8a4c"/>
+              <rect x="11" y="21" width="26" height="9" rx="3" fill="#ffb23e"/>
+              <rect x="14" y="12" width="20" height="9" rx="3" fill="#ffd166"/>
+              <path d="M24 2.5l2 4.2 4.3 1.8-4.3 1.8-2 4.2-2-4.2-4.3-1.8 4.3-1.8z" fill="#fff3d4"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>ORBIT ARCADE</strong>
+            <small>03 · 叠叠高塔</small>
+          </span>
+        </button>
+
+        <div class="score-panel glass" aria-live="polite">
+          <div class="score-eyebrow">SCORE <i>得分</i></div>
+          <strong class="score-value" id="score-value">000000</strong>
+          <div class="score-meta">
+            <span>已叠 <b id="layer-value">0</b> 层</span>
+            <span class="meta-sep" aria-hidden="true"></span>
+            <span>最高 <b id="best-value">000000</b></span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn glass" id="btn-sound" type="button" aria-label="关闭声音" aria-pressed="false" title="声音 (M)">
+            <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button class="icon-btn glass" id="btn-pause" type="button" aria-label="暂停游戏" title="暂停 (P)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/>
+              <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="streak-pill glass" id="streak-pill" hidden>
+        <span>完美连击 <small>PERFECT STREAK</small></span>
+        <strong id="streak-value">×2</strong>
+      </div>
+
+      <div class="popups" id="popups" aria-hidden="true"></div>
+
+      <div class="drop-hint glass" id="drop-hint">
+        <kbd>SPACE</kbd>
+        <span class="hint-or">/</span>
+        <span>点击 / 轻触</span>
+        <span>落下方块</span>
+      </div>
+
+      <button class="drop-btn" id="btn-drop" type="button" aria-label="落下方块">
+        <span>落下</span>
+        <small>DROP</small>
+      </button>
+    </div>
+
+    <!-- START -->
+    <section class="overlay" id="menu-overlay" aria-label="开始游戏">
+      <div class="menu-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>03 / SKY STACK</p>
+        <h1 class="game-title">叠叠高塔</h1>
+        <p class="game-title-en">SKY STACK</p>
+        <p class="tagline">看准节奏，把摇晃的方块一层层码到云上。越准，塔越稳；完美连击，还能把失去的宽度找回来。</p>
+
+        <ul class="features" aria-label="玩法要点">
+          <li>
+            <span class="feature-icon" aria-hidden="true">01</span>
+            <div><strong>看准时机</strong><small>方块左右滑动，空格 / 点击 / 轻触落下</small></div>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">02</span>
+            <div><strong>越准越稳</strong><small>悬空的部分会被切掉，滚落云端</small></div>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">03</span>
+            <div><strong>完美回补</strong><small>连续 4 次完美落点，宽度回补 +0.16</small></div>
+          </li>
+        </ul>
+
+        <div class="menu-cta">
+          <button class="btn-primary" id="btn-start" type="button">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-copy"><strong>开始堆叠</strong><small>START STACKING</small></span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <div class="menu-best">本机最高分 <b id="menu-best">000000</b></div>
+        </div>
+
+        <div class="menu-foot">
+          <span>空格 / 点击 / 轻触 落下 · P 暂停</span>
+          <button class="menu-exit" id="btn-exit-menu" type="button">← 返回大厅</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE -->
+    <section class="overlay" id="pause-overlay" aria-label="游戏暂停" hidden>
+      <div class="dialog-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>PAUSED</p>
+        <h2>塔停在这里</h2>
+        <p class="dialog-text">喘口气，方块不会跑。</p>
+        <div class="dialog-actions">
+          <button class="btn-primary small" id="btn-resume" type="button">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-copy"><strong>继续堆叠</strong><small>RESUME</small></span>
+          </button>
+          <button class="btn-ghost" id="btn-restart-pause" type="button">重新开始</button>
+          <button class="btn-ghost" id="btn-exit-pause" type="button">返回大厅</button>
+        </div>
+        <div class="dialog-hint">按 <kbd>P</kbd> 或 <kbd>ESC</kbd> 继续</div>
+      </div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section class="overlay" id="gameover-overlay" aria-label="本局结束" hidden>
+      <div class="dialog-card over-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>TOWER TOPPLED</p>
+        <div class="record-badge" id="record-badge" hidden>✦ NEW RECORD · 新纪录</div>
+        <h2>塔歪了</h2>
+        <p class="dialog-text" id="over-sub">这一座搭到了第 0 层。</p>
+        <div class="final-score-box">
+          <span>最终得分 <small>FINAL SCORE</small></span>
+          <strong class="final-score" id="final-score">000000</strong>
+          <small>本机最高 <b id="final-best">000000</b></small>
+        </div>
+        <div class="final-stats">
+          <div><span>叠到层数</span><strong><b id="final-layers">0</b> 层</strong></div>
+          <div><span>完美落点</span><strong><b id="final-perfects">0</b> 次</strong></div>
+          <div><span>最长连击</span><strong><b id="final-streak">×0</b></strong></div>
+          <div><span>最终海拔</span><strong><b id="final-alt">0.0 m</b></strong></div>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn-primary" id="btn-retry" type="button">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-copy"><strong>再搭一座</strong><small>PLAY AGAIN</small></span>
+          </button>
+          <button class="btn-ghost" id="btn-exit-over" type="button">返回大厅</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WEBGL FALLBACK -->
+    <div class="webgl-error" id="webgl-error" hidden>
+      <div class="dialog-card">
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>RENDER OFFLINE</p>
+        <h2>无法启动 3D 引擎</h2>
+        <p class="dialog-text">请使用支持 WebGL 2 的现代浏览器（Chrome、Edge、Safari 或 Firefox），并确认已开启硬件加速后刷新页面。</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

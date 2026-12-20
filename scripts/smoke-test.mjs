@@ -84,12 +84,12 @@ const waitState = (page, state, timeout = 8000) =>
   );
 const pad6 = (n) => String(Math.max(0, Math.floor(n))).padStart(6, '0');
 
-async function waitForPinballFrame(page) {
+async function waitForGameFrame(page, dir, debugName) {
   for (let attempt = 0; attempt < 120; attempt++) {
-    const frame = page.frames().find((item) => item.url().includes('/pinball/index.html'));
+    const frame = page.frames().find((item) => item.url().includes(`/${dir}/index.html`));
     if (frame) {
       try {
-        await frame.waitForFunction(() => !!window.__NEON_DEBUG__, null, { timeout: 1500 });
+        await frame.waitForFunction((name) => !!window[name], debugName, { timeout: 1500 });
         return frame;
       } catch {
         /* iframe still booting — keep polling */
@@ -97,7 +97,7 @@ async function waitForPinballFrame(page) {
     }
     await page.waitForTimeout(100);
   }
-  throw new Error('Pinball iframe did not finish booting.');
+  throw new Error(`${dir} iframe did not finish booting.`);
 }
 
 function watch(page, errors, external, allowedBase = base) {
@@ -146,8 +146,8 @@ try {
   assert(await hub.locator('#hub-view').isVisible(), 'hub view is visible at boot');
   assert(await hub.locator('#game-view').isHidden(), 'game view is hidden at boot');
   assert((await hub.locator('.game-card').count()) === 5, 'hub renders exactly five game cards');
-  assert((await hub.locator('.live-card').count()) === 2, 'two live playable game cards');
-  assert((await hub.locator('.placeholder-card').count()) === 3, 'three pixel placeholder cards');
+  assert((await hub.locator('.live-card').count()) === 3, 'three live playable game cards');
+  assert((await hub.locator('.placeholder-card').count()) === 2, 'two pixel placeholder cards');
   assert(
     await hub.evaluate(() => {
       const rect = document.getElementById('orbit-canvas').getBoundingClientRect();
@@ -162,9 +162,9 @@ try {
   assert(
     await hub.evaluate(() => {
       const covers = [...document.querySelectorAll('.live-cover')];
-      return covers.length === 2 && covers.every((cover) => cover.complete && cover.naturalWidth > 0);
+      return covers.length === 3 && covers.every((cover) => cover.complete && cover.naturalWidth > 0);
     }),
-    'both live game cover images loaded'
+    'all three live game cover images loaded'
   );
   assert(
     await hub.evaluate(() =>
@@ -172,16 +172,15 @@ try {
         (svg) => svg.querySelectorAll('rect').length > 60
       )
     ),
-    'all three pixel placeholder sprites are rendered as SVG pixel grids'
+    'both pixel placeholder sprites are rendered as SVG pixel grids'
   );
   assert(hubExternal.length === 0, 'no external network requests on the hub');
   assert(
-    (await hub.locator('.hero-stats dt').allTextContents()).slice(0, 2).join('/') === '02/03',
-    'hero stats show two live cabinets and three placeholders'
+    (await hub.locator('.hero-stats dt').allTextContents()).slice(0, 2).join('/') === '03/02',
+    'hero stats show three live cabinets and two placeholders'
   );
 
   const placeholders = [
-    ['stack', '叠叠高塔'],
     ['gate', '超维穿门'],
     ['lander', '月面着陆'],
   ];
@@ -202,7 +201,7 @@ try {
   }
   assert(!(await hub.evaluate(() => document.body.classList.contains('dialog-open'))), 'closing a dialog restores page scrolling');
 
-  await hub.click('[data-open-soon="stack"]');
+  await hub.click('[data-open-soon="gate"]');
   await hub.click('#soon-play');
   await waitState(hub, 'ready');
   assert((await hub.evaluate(() => location.hash)) === '#/play/orbit-rush', 'placeholder dialog CTA opens Orbit Rush');
@@ -222,10 +221,10 @@ try {
   // ---- Cabinet 02: NEON PINBALL embedded via iframe ----
   await hub.click('#pinball-play');
   await hub.waitForFunction(() => location.hash === '#/play/neon-pinball', null, { timeout: 4000 });
-  let pinballFrame = await waitForPinballFrame(hub);
-  await hub.waitForFunction(() => document.getElementById('pinball-loading').hidden, null, { timeout: 6000 });
+  let pinballFrame = await waitForGameFrame(hub, 'pinball', '__NEON_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
   assert(await hub.locator('#hub-view').isHidden(), 'hub hides when NEON PINBALL opens');
-  assert(await hub.locator('#pinball-view').isVisible(), 'NEON PINBALL iframe view is visible');
+  assert(await hub.locator('#embed-view').isVisible(), 'NEON PINBALL iframe view is visible');
   assert((await hub.evaluate(() => document.activeElement?.id)) === 'pinball-frame', 'iframe receives keyboard focus after loading');
   assert((await pinballFrame.evaluate(() => window.__NEON_DEBUG__.getState().state)) === 'menu', 'NEON PINBALL boots to its own menu inside the iframe');
 
@@ -245,26 +244,55 @@ try {
   await pinballFrame.click('#btn-exit');
   await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
   assert((await hub.evaluate(() => location.hash)) !== '#/play/neon-pinball', 'pinball exit button posts back to the hub route');
-  assert(await hub.locator('#pinball-view').isHidden(), 'pinball view is hidden after exit');
+  assert(await hub.locator('#embed-view').isHidden(), 'pinball view is hidden after exit');
   assert((await hub.evaluate(() => document.getElementById('pinball-frame'))) === null, 'pinball iframe is removed from the DOM after exit');
   assert((await getState(hub)).active === false, 'Orbit controller stays inactive while pinball is open');
 
   await hub.click('#pinball-play');
-  pinballFrame = await waitForPinballFrame(hub);
-  await hub.waitForFunction(() => document.getElementById('pinball-loading').hidden, null, { timeout: 6000 });
+  pinballFrame = await waitForGameFrame(hub, 'pinball', '__NEON_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
   await hub.goBack();
   await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 4000 });
-  assert(await hub.locator('#pinball-view').isHidden(), 'browser back from NEON PINBALL returns to the hub');
+  assert(await hub.locator('#embed-view').isHidden(), 'browser back from NEON PINBALL returns to the hub');
 
   await hub.goto(`${base}/?debug=1#/play/neon-pinball`, { waitUntil: 'networkidle', timeout: 30000 });
-  pinballFrame = await waitForPinballFrame(hub);
-  await hub.waitForFunction(() => document.getElementById('pinball-loading').hidden, null, { timeout: 6000 });
+  pinballFrame = await waitForGameFrame(hub, 'pinball', '__NEON_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
   assert(await hub.locator('#hub-view').isHidden(), 'deep link opens NEON PINBALL directly');
-  assert(await hub.locator('#pinball-view').isVisible(), 'deep-linked pinball view is visible');
+  assert(await hub.locator('#embed-view').isVisible(), 'deep-linked pinball view is visible');
   await pinballFrame.click('#btn-exit-menu');
   await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
   assert((await hub.evaluate(() => location.hash)) === '#games', 'deep-linked pinball exits to the games section');
-  assert(await hub.locator('#pinball-view').isHidden(), 'deep-linked pinball view unloads on exit');
+  assert(await hub.locator('#embed-view').isHidden(), 'deep-linked pinball view unloads on exit');
+
+  // ---- Cabinet 03: SKY STACK embedded via iframe ----
+  await hub.click('#stack-play');
+  await hub.waitForFunction(() => location.hash === '#/play/sky-stack', null, { timeout: 4000 });
+  let stackFrame = await waitForGameFrame(hub, 'stack', '__STACK_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
+  assert(await hub.locator('#embed-view').isVisible(), 'SKY STACK iframe view is visible');
+  assert((await hub.locator('#embed-loading-title').textContent()) === '正在搭起第一块方块', 'loading overlay copy switches to the stack cabinet');
+  assert((await stackFrame.evaluate(() => window.__STACK_DEBUG__.getState().mode)) === 'ready', 'SKY STACK boots to its own menu inside the iframe');
+  await hub.keyboard.press('Enter');
+  await stackFrame.waitForFunction(() => window.__STACK_DEBUG__.getState().mode === 'playing', null, { timeout: 5000 });
+  await hub.waitForTimeout(450);
+  await hub.keyboard.press('Space');
+  await stackFrame.waitForFunction(() => window.__STACK_DEBUG__.getState().layers === 1, null, { timeout: 4000 });
+  assert(true, 'Space drops the first slab inside the SKY STACK iframe');
+  await stackFrame.click('#btn-exit');
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
+  assert((await hub.evaluate(() => location.hash)) !== '#/play/sky-stack', 'stack exit button posts back to the hub route');
+  assert(await hub.locator('#embed-view').isHidden(), 'stack view is hidden after exit');
+  assert((await hub.evaluate(() => document.getElementById('stack-frame'))) === null, 'stack iframe is removed from the DOM after exit');
+
+  await hub.goto(`${base}/?debug=1#/play/sky-stack`, { waitUntil: 'networkidle', timeout: 30000 });
+  stackFrame = await waitForGameFrame(hub, 'stack', '__STACK_DEBUG__');
+  await hub.waitForFunction(() => document.getElementById('embed-loading').hidden, null, { timeout: 6000 });
+  assert(await hub.locator('#hub-view').isHidden(), 'deep link opens SKY STACK directly');
+  await stackFrame.click('#btn-exit-menu');
+  await hub.waitForFunction(() => !document.getElementById('hub-view').hidden, null, { timeout: 5000 });
+  assert((await hub.evaluate(() => location.hash)) === '#games', 'deep-linked stack exits to the games section');
+  assert(await hub.locator('#embed-view').isHidden(), 'deep-linked stack view unloads on exit');
 
   assert(hubErrors.length === 0, `no runtime errors while browsing the hub (${hubErrors.length})`);
   await hubContext.close();

@@ -4,7 +4,7 @@
 
 **在线试玩：<https://richa-yuan.github.io/orbit-arcade/>**
 
-已有 **两款完整可玩的游戏** 通电：3D 三轨跑酷 **《星环疾驰 ORBIT RUSH》** 与 3D 霓虹弹珠 **《霓虹弹球 NEON PINBALL》**；其余三款以手绘 16×16 像素占位符预告，点击卡片可以查看机位说明。无需下载、无需登录、没有外部素材请求。
+已有 **三款完整可玩的游戏** 通电：3D 三轨跑酷 **《星环疾驰 ORBIT RUSH》**、3D 霓虹弹珠 **《霓虹弹球 NEON PINBALL》** 与 3D 堆叠 **《叠叠高塔 SKY STACK》**；其余两款以手绘 16×16 像素占位符预告，点击卡片可以查看机位说明。无需下载、无需登录、没有外部素材请求。
 
 ![ORBIT ARCADE 桌面端大厅](./preview/desktop-hub.jpg)
 
@@ -14,11 +14,11 @@
 | --- | --- | --- | --- | --- |
 | 01 | **星环疾驰** ORBIT RUSH | 3D 跑酷 | **现已上线** | 三条轨道、一次跃起，收集星核把连击倍率推到 ×5。 |
 | 02 | **霓虹弹球** NEON PINBALL | 3D 弹珠 | **现已上线** | 三颗银球、两块挡板、保险杠、落靶、航道与旋转星门。 |
-| 03 | 叠叠高塔 SKY STACK | 益智堆叠 | 像素占位 | 看准节奏，把摇晃的方块一层层码到云上。 |
+| 03 | **叠叠高塔** SKY STACK | 3D 堆叠 | **现已上线** | 看准节奏，把滑动的方块码到云上；完美连击可回补宽度。 |
 | 04 | 超维穿门 HYPER GATE | 反应挑战 | 像素占位 | 在星门合拢之前穿过去。 |
 | 05 | 月面着陆 LUNA LANDER | 物理操控 | 像素占位 | 管好燃料和姿态，在月面上找一个不硌脚的落点。 |
 
-三款占位游戏不会跳转到空页面：点击卡片会打开像素占位说明弹窗，展示对应像素精灵、玩法预告与「先玩星环疾驰」入口。占位素材全部由 `src/pixel-art.js` 里的 16×16 字符网格实时渲染为 SVG，没有位图依赖。
+两款占位游戏不会跳转到空页面：点击卡片会打开像素占位说明弹窗，展示对应像素精灵、玩法预告与「先玩星环疾驰」入口。占位素材全部由 `src/pixel-art.js` 里的 16×16 字符网格实时渲染为 SVG，没有位图依赖。
 
 ![ORBIT ARCADE 游戏阵容](./preview/desktop-games.jpg)
 
@@ -95,15 +95,50 @@
 - **音效**：Web Audio 实时合成（保险杠、挡板、落靶、弹射、轨道、护盾等），无音频文件。
 - **嵌入方式**：大厅通过动态创建的 `<iframe>` 加载 `pinball/index.html`；退出时移除 iframe，避免 iframe 历史记录影响浏览器后退。游戏也支持在 `pinball/` 下独立运行（`file://` 亦可）。
 
+## 03 · 叠叠高塔 SKY STACK
+
+![叠叠高塔游戏画面](./preview/desktop-stack.jpg)
+
+一款 3D 堆叠节奏游戏：方块在塔顶上方来回滑动，看准时机落下；悬空的部分会被切掉滚落云端。方块的运动轴在 X 与 Z 之间交替，所以每一层都要同时看准左右与前后。随着塔越搭越高，天空会从金色晚霞慢慢沉入星夜。
+
+### 操作
+
+| 动作 | 键盘 | 触屏 |
+| --- | --- | --- |
+| 落下方块 | `Space`、`Enter`，或点击画面 | 底部「落下」按钮，或轻触画面 |
+| 暂停 / 继续 | `P` / `Esc` | 右上角暂停按钮 |
+| 静音 | `M` | 右上角声音按钮 |
+| 重新开始 | 暂停 / 结算里的按钮（或 `R`） | 界面按钮 |
+| 返回大厅 | 左上角品牌按钮 / 菜单里的「返回大厅」 | 同左 |
+
+### 规则与计分
+
+- **滑动与切割**：方块在塔顶上方来回滑动。落下时与上一层重叠的部分保留，悬空的部分被切掉并翻滚落下；完全错开（没有重叠）则塔歪了，本局结束。
+- **交替轴向**：第 1 层沿 X 轴移动，第 2 层沿 Z 轴移动，以此类推；塔顶的宽度与深度会分别被削减。
+- **完美落点**：偏移量在容差内（随方块尺寸约 0.10–0.22）会吸附到中心，保留完整宽度。完美得分为 `10 + 15 + 连击加成`，连击加成每级 +5（封顶 +50）。
+- **完美回补**：连续 4 次完美落点，会把当前轴的宽度回补 +0.16（不超过初始宽度 4.2）。
+- **里程碑**：每叠到 10 层额外 +100 分，并弹出海拔提示。
+- **难度**：每层方块往返的半周期从 1.2 秒逐步缩短到 0.5 秒，越往上越考验节奏。
+- 最高分保存在浏览器 `localStorage`（`orbit-arcade.sky-stack.best`），静音偏好与大厅共享（`orbit-arcade.muted`）。
+- 切到后台或窗口失焦时会自动暂停。
+
+### 画面与声音
+
+- **Three.js r187 + WebGL 2**：圆角方块、带阴影的定向光、柔和的云朵精灵、下沉的太阳、随高度淡入的星空，以及 `EffectComposer` + `UnrealBloomPass` 泛光后处理。
+- **天空随高度变化**：由深紫、玫瑰、晚霞橙到星夜的四段渐变插值；太阳随塔升高滑向地平线，星空逐渐点亮。
+- **程序化贴图与音效**：云朵、光晕都由 Canvas 实时绘制；落下方块、完美连击、切割、里程碑、结算音效与一段柔和的大七和弦氛围 Pad 全部由 Web Audio 合成。
+- **无障碍**：语义化按钮、`aria-live` 得分播报、暂停/结算焦点转移、`prefers-reduced-motion` 降级。
+- **嵌入方式**：大厅通过通用 iframe 加载器加载 `stack/index.html`，退出时移除 iframe；也可单独打开 `stack/index.html` 运行（`file://` 亦可）。
+
 ### 移动端预览
 
-| 大厅 | 星环疾驰 | 霓虹弹球 |
-| --- | --- | --- |
-| ![移动端大厅](./preview/mobile-hub.jpg) | ![移动端星环疾驰](./preview/mobile-game.jpg) | ![移动端霓虹弹球](./preview/mobile-pinball.jpg) |
+| 大厅 | 星环疾驰 | 霓虹弹球 | 叠叠高塔 |
+| --- | --- | --- | --- |
+| ![移动端大厅](./preview/mobile-hub.jpg) | ![移动端星环疾驰](./preview/mobile-game.jpg) | ![移动端霓虹弹球](./preview/mobile-pinball.jpg) | ![移动端叠叠高塔](./preview/mobile-stack.jpg) |
 
 ## 本地运行
 
-仓库已经提交构建产物 `dist/app.js`、`dist/style.css`、`dist/fonts/` 与 `pinball/dist/game.js`，所以**不需要构建即可运行**。
+仓库已经提交构建产物 `dist/app.js`、`dist/style.css`、`dist/fonts/`、`pinball/dist/game.js` 与 `stack/dist/game.js`，所以**不需要构建即可运行**。
 
 ```bash
 # 最简单：直接双击 index.html
@@ -124,23 +159,26 @@ npm run build
 
 - `dist/app.js`：esbuild 打包的大厅 +《星环疾驰》Three.js 应用；
 - `dist/style.css`：大厅样式（含本地字体资源）；
-- `pinball/dist/game.js`：《霓虹弹球》Three.js 游戏包。
+- `pinball/dist/game.js`：《霓虹弹球》Three.js 游戏包；
+- `stack/dist/game.js`：《叠叠高塔》Three.js 游戏包。
 
 ## 测试
 
 ```bash
-npm test            # 两套都跑：大厅 120 项 + 弹珠 47 项 = 167 项
-npm run test:hub    # 只跑大厅 + 星环疾驰（scripts/smoke-test.mjs）
+npm test             # 三套都跑：大厅 127 项 + 弹珠 47 项 + 高塔 80 项 = 254 项
+npm run test:hub     # 只跑大厅 + 星环疾驰 + iframe 集成（scripts/smoke-test.mjs）
 npm run test:pinball # 只跑霓虹弹球（scripts/pinball-test.mjs）
+npm run test:stack   # 只跑叠叠高塔（scripts/stack-test.mjs）
 ```
 
-两套测试都会在内存里启动静态服务器，用 Playwright 驱动本机 Chrome（找不到时会尝试常见 Chromium 路径，也可通过 `CHROME_PATH` 指定）。
+三套测试都会在内存里启动静态服务器，用 Playwright 驱动本机 Chrome（找不到时会尝试常见 Chromium 路径，也可通过 `CHROME_PATH` 指定）。
 
-**`scripts/smoke-test.mjs`（120 项断言）覆盖：**
+**`scripts/smoke-test.mjs`（127 项断言）覆盖：**
 
-- 大厅、五张卡片（2 款已上线 + 3 款像素占位）、三款占位弹窗与 Three.js 主视觉；
+- 大厅、五张卡片（3 款已上线 + 2 款像素占位）、两款占位弹窗与 Three.js 主视觉；
 - 占位弹窗进入游戏、退出按钮、浏览器前进/后退与深链 `#/play/orbit-rush`；
 - 通过卡片进入《霓虹弹球》iframe、键盘焦点、Enter 开始、Space 蓄力发射并得分、退出按钮 postMessage 回大厅、iframe 卸载、浏览器后退与深链 `#/play/neon-pinball`；
+- 通过卡片进入《叠叠高塔》iframe、加载文案切换、Enter 开始、Space 落下第一块、退出回大厅、iframe 卸载与深链 `#/play/sky-stack`；
 - 星环疾驰的变轨、跳跃、低路障免伤、碰撞扣盾、无敌时间、护盾补给、连击倍率与过期、暂停、重开、静音、结算与新纪录；
 - 42 秒程序化生成压力运行、最高分 `localStorage` 持久化与刷新恢复；
 - 实时游戏循环与键盘响应；
@@ -155,17 +193,28 @@ npm run test:pinball # 只跑霓虹弹球（scripts/pinball-test.mjs）
 - 球权保护、三球落袋与结算、重新开始、静音；
 - 触屏发射与挡板、320px 小屏、`file://` 直接打开。
 
-当前结果：**大厅 120 / 120 + 霓虹弹球 47 / 47 = 167 / 167 全部通过**。
+**`scripts/stack-test.mjs`（80 项断言）覆盖：**
+
+- 启动菜单、字体、WebGL 场景与移动端/桌面端布局；
+- 完美判定、偏移切割、容差吸附、X/Z 轴交替、宽度回补与计分公式；
+- 10 层里程碑、连击、最高分 `localStorage` 持久化与刷新恢复；
+- 完全错开后的结算、新纪录徽章、重试、暂停冻结、静音；
+- 实时循环、Space / 鼠标点击落下方块、暂停恢复；
+- 390px 触屏布局、底部「落下」按钮、轻触画面、暂停与结算弹窗、320×568 小屏；
+- `file://` 直接打开。
+
+当前结果：**大厅 127 / 127 + 霓虹弹球 47 / 47 + 叠叠高塔 80 / 80 = 254 / 254 全部通过**。
 
 ## 项目结构
 
 ```text
 orbit-arcade/
-├── index.html                 大厅 + 星环疾驰界面 + 霓虹弹球 iframe 容器 + 占位弹窗
+├── index.html                 大厅 + 星环疾驰界面 + 通用 iframe 容器 + 占位弹窗
 ├── assets/
 │   ├── fonts/                 本地字体（Orbitron / Rajdhani / Fraunces / Manrope）
 │   ├── orbit-rush-cover.webp  星环疾驰封面（由真实游戏画面生成）
-│   └── neon-pinball-cover.webp 霓虹弹球封面（由真实游戏画面生成）
+│   ├── neon-pinball-cover.webp 霓虹弹球封面（由真实游戏画面生成）
+│   └── sky-stack-cover.webp   叠叠高塔封面（由真实游戏画面生成）
 ├── dist/                      大厅构建产物（提交到仓库，供 GitHub Pages 直接使用）
 │   ├── app.js
 │   ├── style.css
@@ -179,11 +228,19 @@ orbit-arcade/
 │       ├── textures.js        程序化台面、贴图与贴花
 │       ├── audio.js           Web Audio 合成音效
 │       └── style.css          弹珠界面与响应式样式
+├── stack/                     03 号机位：叠叠高塔（独立页面，可单独运行）
+│   ├── index.html
+│   ├── dist/game.js           高塔游戏构建产物
+│   └── src/
+│       ├── game.js            堆叠规则、Three.js 场景、相机、天空与输入
+│       ├── audio.js           Web Audio 音效与氛围 Pad
+│       └── style.css          高塔界面与响应式样式
 ├── preview/                   桌面端 / 移动端预览图
 ├── scripts/
-│   ├── build.mjs              esbuild 构建脚本（大厅 + 弹珠）
+│   ├── build.mjs              esbuild 构建脚本（大厅 + 弹珠 + 高塔）
 │   ├── smoke-test.mjs         大厅 / 星环疾驰 / iframe 集成冒烟测试
-│   └── pinball-test.mjs       霓虹弹球端到端冒烟测试
+│   ├── pinball-test.mjs       霓虹弹球端到端冒烟测试
+│   └── stack-test.mjs         叠叠高塔端到端冒烟测试
 ├── src/
 │   ├── main.js                应用入口，串联大厅与游戏
 │   ├── hub.js                 大厅路由、像素弹窗、Three.js 星环雕塑、iframe 管理
@@ -191,7 +248,7 @@ orbit-arcade/
 │   │   ├── index.js           星环疾驰规则、输入、HUD、状态机与调试接口
 │   │   └── world.js           星环疾驰 Three.js 场景、轨道着色器、飞船、障碍、粒子
 │   ├── audio.js               Web Audio 音效与背景音乐合成
-│   ├── pixel-art.js           三款像素占位精灵与文案
+│   ├── pixel-art.js           两款像素占位精灵与文案
 │   └── style.css              大厅与星环疾驰全部样式（响应式、动画、无障碍）
 ├── .nojekyll                  跳过 Jekyll 处理
 ├── LICENSE                    MIT
@@ -200,22 +257,22 @@ orbit-arcade/
 
 ## 部署到 GitHub Pages
 
-站点是纯静态文件，构建产物已提交在 `dist/` 与 `pinball/dist/`，页面资源全部为相对路径，因此无需服务端或环境变量。
+站点是纯静态文件，构建产物已提交在 `dist/`、`pinball/dist/` 与 `stack/dist/`，页面资源全部为相对路径，因此无需服务端或环境变量。
 
-仓库已配置为 **从 `main` 分支根目录发布**（Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/ (root)`）。`.nojekyll` 会跳过 Jekyll 处理，`dist/`、`pinball/` 与所有静态资源会原样上线；每次 `git push` 到 `main` 后 GitHub Pages 会自动重新构建。
+仓库已配置为 **从 `main` 分支根目录发布**（Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/ (root)`）。`.nojekyll` 会跳过 Jekyll 处理，`dist/`、`pinball/`、`stack/` 与所有静态资源会原样上线；每次 `git push` 到 `main` 后 GitHub Pages 会自动重新构建。
 
 更新站点：
 
 ```bash
-npm run build                  # 改了 src/、pinball/src/ 或 index.html 后，先更新构建产物
-npm test                       # 可选：跑一遍 167 项端到端检查
+npm run build                  # 改了 src/、pinball/src/、stack/src/ 或 index.html 后，先更新构建产物
+npm test                       # 可选：跑一遍 254 项端到端检查
 git add -A && git commit -m "Update game"
 git push                       # 推送后 GitHub Pages 自动发布
 ```
 
 如果以后需要切换为 GitHub Actions 部署，可以在仓库的 Pages 设置中把 Source 改为 **GitHub Actions**，再添加自己的工作流。
 
-调试模式：在 URL 后加 `?debug=1` 可以启用 `window.__ORBIT_DEBUG__`（星环疾驰）与 `window.__NEON_DEBUG__`（霓虹弹球）测试接口；从大厅带 `debug=1` 进入时也会自动传给弹珠 iframe。正常游玩不需要。
+调试模式：在 URL 后加 `?debug=1` 可以启用 `window.__ORBIT_DEBUG__`（星环疾驰）、`window.__NEON_DEBUG__`（霓虹弹球）与 `window.__STACK_DEBUG__`（叠叠高塔）测试接口；从大厅带 `debug=1` 进入时也会自动传给嵌入的 iframe。正常游玩不需要。
 
 ## 字体与许可
 

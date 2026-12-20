@@ -1,48 +1,9 @@
 /**
- * Hand-built 16×16 pixel sprites for the four "under construction" cabinets.
+ * Hand-built 16×16 pixel sprites for the two "under construction" cabinets.
  * Kept as character grids so every pixel is easy to edit by hand.
  */
 
 export const PIXEL_GAMES = {
-  stack: {
-    number: '03',
-    title: '叠叠高塔',
-    en: 'SKY STACK',
-    genre: 'PUZZLE · 益智',
-    desc: '看准节奏，把摇晃的方块一层层码到云上。重力、摆动和一点点贪心，会成为这座塔最好的建筑师。',
-    accent: '#ffb23e',
-    accentSoft: '#ffd596',
-    panel: '#1e1509',
-    palette: {
-      k: '#241607',
-      g: '#d7ff45',
-      G: '#f2ffb5',
-      o: '#ffb23e',
-      O: '#ffd47a',
-      y: '#ffe15c',
-      w: '#fff5de',
-      c: '#ff6b4a',
-      C: '#ff9a7f',
-    },
-    grid: [
-      '.......gg.......',
-      '......gGGg......',
-      '.......gg.......',
-      '......gggg......',
-      '.....kkkkkk.....',
-      '.....kGwwGk.....',
-      '....kkkkkkkk....',
-      '....kOOOOOOk....',
-      '...kkkkkkkkkk...',
-      '...kyyyyyyyyk...',
-      '..kkkkkkkkkkkk..',
-      '..kccCCCCCCcck..',
-      '.kkkkkkkkkkkkkk.',
-      '.kwwwwwwwwwwwwk.',
-      '.kkkkkkkkkkkkkk.',
-      '................',
-    ],
-  },
   gate: {
     number: '04',
     title: '超维穿门',
